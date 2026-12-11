@@ -169,6 +169,7 @@
       <button class="nav-tab active" data-tab="documents" onclick="switchTab('documents')">📄 Documents</button>
       <button class="nav-tab" data-tab="chat" onclick="switchTab('chat')">💬 Chat</button>
       <button class="nav-tab" data-tab="drive" onclick="switchTab('drive')">☁️ Google Drive</button>
+      <button class="btn btn-ghost btn-sm" id="new-chat-btn" style="margin-left:auto;display:none" onclick="newChat()">＋ New Chat</button>
     </nav>
     <main>
       <!-- Documents Panel -->
@@ -401,6 +402,9 @@ function showApp() {
   loadDocuments();
   loadHistory();
   loadDriveStatus();
+  // Restore last active tab
+  const savedTab = localStorage.getItem('docai_tab') || 'documents';
+  switchTab(savedTab);
   startPolling();
   // Handle OAuth callback: ?drive=connected or ?drive=error
   const params = new URLSearchParams(window.location.search);
@@ -421,6 +425,9 @@ function switchTab(tab) {
     const id = p.id.replace('-panel', '');
     p.classList.toggle('active', id === tab);
   });
+  localStorage.setItem('docai_tab', tab);
+  document.getElementById('new-chat-btn').style.display = tab === 'chat' ? 'inline-flex' : 'none';
+  if (tab === 'drive') loadDriveStatus();
 }
 
 // ── API helpers ────────────────────────────────────────────────────
@@ -694,6 +701,19 @@ function removeThinking(id) {
 function scrollChat() {
   const c = document.getElementById('chat-messages');
   c.scrollTop = c.scrollHeight;
+}
+
+function newChat() {
+  const container = document.getElementById('chat-messages');
+  container.innerHTML = '';
+  const empty = document.createElement('div');
+  empty.id = 'chat-empty';
+  empty.className = 'empty-state';
+  empty.innerHTML = '<div class="icon">🤖</div><h3>Ask anything about your documents</h3><p>Upload and index some documents first, then ask questions here</p>';
+  container.appendChild(empty);
+  document.getElementById('question-input').value = '';
+  document.getElementById('question-input').style.height = 'auto';
+  document.getElementById('question-input').focus();
 }
 
 // ── Google Drive ───────────────────────────────────────────────────
