@@ -132,6 +132,20 @@
   .section-title{font-size:1rem;font-weight:600}
   .section-subtitle{font-size:.8rem;color:var(--text-muted);margin-top:2px}
 
+  /* ── Drive ── */
+  .drive-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px;display:flex;flex-direction:column;gap:16px}
+  .drive-status-row{display:flex;align-items:center;gap:14px}
+  .drive-icon-big{font-size:2.5rem}
+  .drive-status-text h3{font-size:1rem;font-weight:600;margin-bottom:4px}
+  .drive-status-text p{font-size:.85rem;color:var(--text-muted)}
+  .drive-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .connect-btn{background:white;color:#1a1a1a;border:none;padding:10px 20px;border-radius:var(--radius);font-size:.875rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:opacity .15s}
+  .connect-btn:hover{opacity:.9}
+  .connect-btn:disabled{opacity:.5;cursor:not-allowed}
+  .drive-files{margin-top:4px}
+  .drive-files-header{font-size:.8rem;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+  .drive-sync-info{background:var(--surface2);border-radius:var(--radius);padding:14px 16px;font-size:.82rem;color:var(--text-muted);line-height:1.6}
+
   /* ── Responsive ── */
   @media(max-width:600px){
     header{padding:0 14px}
@@ -154,6 +168,7 @@
     <nav>
       <button class="nav-tab active" data-tab="documents" onclick="switchTab('documents')">📄 Documents</button>
       <button class="nav-tab" data-tab="chat" onclick="switchTab('chat')">💬 Chat</button>
+      <button class="nav-tab" data-tab="drive" onclick="switchTab('drive')">☁️ Google Drive</button>
     </nav>
     <main>
       <!-- Documents Panel -->
@@ -206,6 +221,57 @@
             <div class="chat-hint">Answers are grounded only in your uploaded documents.</div>
           </div>
         </div>
+      </div>
+      <!-- Drive Panel -->
+      <div id="drive-panel" class="panel">
+
+        <!-- Not connected -->
+        <div id="drive-disconnected">
+          <div class="drive-card">
+            <div class="drive-status-row">
+              <div class="drive-icon-big">☁️</div>
+              <div class="drive-status-text">
+                <h3>Connect Google Drive</h3>
+                <p>Allow access once and all your Drive documents get indexed automatically. Any new files added later can be synced with one click.</p>
+              </div>
+            </div>
+            <div class="drive-sync-info">
+              <strong>What happens after you connect:</strong><br>
+              1. We scan your Drive for PDF, DOCX, TXT, CSV, and XLSX files<br>
+              2. Each file is downloaded, chunked, and embedded locally<br>
+              3. You can ask questions across all of them in the Chat tab<br>
+              4. Click <strong>Sync Now</strong> any time to pick up new files
+            </div>
+            <div class="drive-actions">
+              <button class="connect-btn" id="drive-connect-btn" onclick="connectDrive()">
+                <svg width="18" height="18" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#4285F4" d="M24 9.5l-7 12.1H3l7-12.1z"/><path fill="#34A853" d="M31 9.5l7 12.1-7 12.1-7-12.1z"/><path fill="#FBBC05" d="M17 21.6l7 12.1H3l-3-5.2z"/><path fill="#EA4335" d="M45 21.6l-7 12.1H17l7-12.1z"/><path fill="#34A853" d="M38 33.7H10l-7-12.1h7z"/></svg>
+                Sign in with Google
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Connected -->
+        <div id="drive-connected" style="display:none">
+          <div class="drive-card">
+            <div class="drive-status-row">
+              <div class="drive-icon-big">✅</div>
+              <div class="drive-status-text">
+                <h3>Google Drive Connected</h3>
+                <p id="drive-last-sync">Never synced — click Sync Now to import your files.</p>
+              </div>
+            </div>
+            <div class="drive-actions">
+              <button class="btn btn-primary" id="drive-sync-btn" onclick="syncDrive()">↻ Sync Now</button>
+              <button class="btn btn-ghost" onclick="disconnectDrive()">Disconnect</button>
+            </div>
+          </div>
+
+          <div class="drive-sync-info">
+            Sync imports all supported files (PDF, DOCX, TXT, CSV, XLSX) from your Drive that haven't been indexed yet. Already-indexed files are skipped. After sync completes, switch to the <strong>Documents</strong> tab to watch indexing progress.
+          </div>
+        </div>
+
       </div>
     </main>
   </div>
@@ -334,7 +400,18 @@ function showApp() {
   document.getElementById('user-email').textContent = userEmail;
   loadDocuments();
   loadHistory();
+  loadDriveStatus();
   startPolling();
+  // Handle OAuth callback: ?drive=connected or ?drive=error
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('drive') === 'connected') {
+    toast('Google Drive connected! Starting sync…', 'success');
+    window.history.replaceState({}, '', '/');
+    setTimeout(() => syncDrive(), 800);
+  } else if (params.get('drive') === 'error') {
+    toast('Google Drive connection failed. Check your OAuth credentials in .env', 'error');
+    window.history.replaceState({}, '', '/');
+  }
 }
 
 // ── Tabs ───────────────────────────────────────────────────────────
@@ -617,6 +694,79 @@ function removeThinking(id) {
 function scrollChat() {
   const c = document.getElementById('chat-messages');
   c.scrollTop = c.scrollHeight;
+}
+
+// ── Google Drive ───────────────────────────────────────────────────
+async function loadDriveStatus() {
+  try {
+    const res = await apiFetch('/api/v1/drive/status');
+    if (!res.ok) return;
+    const data = await res.json();
+    renderDriveStatus(data);
+  } catch (e) { /* ignore */ }
+}
+
+function renderDriveStatus(data) {
+  const connected = data.connected === true;
+  document.getElementById('drive-disconnected').style.display = connected ? 'none' : 'block';
+  document.getElementById('drive-connected').style.display = connected ? 'block' : 'none';
+  if (connected && data.last_sync_at) {
+    const d = new Date(data.last_sync_at);
+    document.getElementById('drive-last-sync').textContent =
+      'Last synced: ' + d.toLocaleString() + (data.sync_status ? ' · ' + data.sync_status : '');
+  }
+}
+
+async function connectDrive() {
+  const btn = document.getElementById('drive-connect-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner" style="border-top-color:#1a1a1a"></div> Redirecting…';
+  try {
+    // The backend redirects to Google — we follow it in the same tab
+    // so the OAuth callback lands back at our app with ?drive=connected
+    const res = await apiFetch('/api/v1/drive/connect');
+    if (res.redirected) {
+      window.location.href = res.url;
+      return;
+    }
+    // If the server returned a JSON with a url field
+    const data = await res.json().catch(() => null);
+    if (data && data.url) {
+      window.location.href = data.url;
+      return;
+    }
+    // Fallback: open the connect endpoint directly (server will redirect)
+    window.location.href = '/api/v1/drive/connect?token=' + encodeURIComponent(token);
+  } catch (e) {
+    toast('Could not start Google auth: ' + e.message, 'error');
+    btn.disabled = false;
+    btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#4285F4" d="M24 9.5l-7 12.1H3l7-12.1z"/><path fill="#34A853" d="M31 9.5l7 12.1-7 12.1-7-12.1z"/><path fill="#FBBC05" d="M17 21.6l7 12.1H3l-3-5.2z"/><path fill="#EA4335" d="M45 21.6l-7 12.1H17l7-12.1z"/><path fill="#34A853" d="M38 33.7H10l-7-12.1h7z"/></svg> Sign in with Google';
+  }
+}
+
+async function syncDrive() {
+  const btn = document.getElementById('drive-sync-btn');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Syncing…'; }
+  try {
+    const res = await apiFetch('/api/v1/drive/sync', { method: 'POST' });
+    if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
+    toast('Sync started — files will appear in Documents as they index.', 'info');
+    setTimeout(() => { loadDriveStatus(); loadDocuments(); }, 2000);
+  } catch (e) {
+    toast('Sync failed: ' + e.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = '↻ Sync Now'; }
+  }
+}
+
+async function disconnectDrive() {
+  if (!confirm('Disconnect Google Drive? Your already-indexed documents will remain.')) return;
+  try {
+    const res = await apiFetch('/api/v1/drive/disconnect', { method: 'POST' });
+    if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
+    toast('Google Drive disconnected.', 'info');
+    renderDriveStatus({ connected: false });
+  } catch (e) { toast(e.message, 'error'); }
 }
 
 // ── Toast ──────────────────────────────────────────────────────────

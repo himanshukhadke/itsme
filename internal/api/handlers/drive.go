@@ -78,11 +78,11 @@ func (h *DriveHandler) Callback(c *gin.Context) {
 
 	if err := h.drive.ExchangeCode(c.Request.Context(), userID, code); err != nil {
 		h.log.Error().Err(err).Msg("oauth exchange failed")
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "oauth exchange failed"})
+		c.Redirect(http.StatusTemporaryRedirect, "/?drive=error")
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "Google Drive connected successfully"})
+	c.Redirect(http.StatusTemporaryRedirect, "/?drive=connected")
 }
 
 func (h *DriveHandler) Sync(c *gin.Context) {
