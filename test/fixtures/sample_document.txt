@@ -1,0 +1,13 @@
+My PAN number is ABCDE1234F.
+My Aadhaar number is 1234 5678 9012.
+My mobile number is 9876543210.
+
+Salary Details:
+- Employer: Persistent Systems
+- Monthly Salary: Rs 85,000
+- Annual CTC: Rs 12,00,000
+
+Bank Account:
+- Account Number: 1234567890
+- IFSC: HDFC0001234
+- Bank: HDFC Bank

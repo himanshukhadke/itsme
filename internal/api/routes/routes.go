@@ -1,0 +1,73 @@
+package routes
+
+import (
+	"github.com/gin-gonic/gin"
+	"github.com/personal-document-ai/internal/api/handlers"
+	"github.com/personal-document-ai/internal/api/middleware"
+	"github.com/personal-document-ai/internal/config"
+	"github.com/rs/zerolog"
+)
+
+// Setup wires all routes into the Gin engine.
+func Setup(
+	engine *gin.Engine,
+	cfg *config.Config,
+	log zerolog.Logger,
+	health *handlers.HealthHandler,
+	auth *handlers.AuthHandler,
+	docs *handlers.DocumentHandler,
+	chat *handlers.ChatHandler,
+	drive *handlers.DriveHandler,
+	settings *handlers.SettingsHandler,
+) {
+	engine.Use(middleware.RequestLogger(log))
+	engine.Use(middleware.Recovery(log))
+
+	// Health (public)
+	engine.GET("/health", health.Health)
+
+	// Auth (public)
+	authGroup := engine.Group("/api/v1/auth")
+	{
+		authGroup.POST("/register", auth.Register)
+		authGroup.POST("/login", auth.Login)
+	}
+
+	// Protected routes
+	api := engine.Group("/api/v1")
+	api.Use(middleware.Auth(cfg.Auth.JWTSecret))
+
+	// Documents
+	docGroup := api.Group("/documents")
+	{
+		docGroup.POST("/upload", docs.Upload)
+		docGroup.GET("", docs.List)
+		docGroup.GET("/:id", docs.Get)
+		docGroup.DELETE("/:id", docs.Delete)
+		docGroup.POST("/:id/reindex", docs.Reindex)
+	}
+
+	// Chat / Q&A
+	chatGroup := api.Group("/chat")
+	{
+		chatGroup.POST("/ask", chat.Ask)
+		chatGroup.GET("/history", chat.History)
+	}
+
+	// Drive
+	driveGroup := api.Group("/drive")
+	{
+		driveGroup.GET("/connect", drive.Connect)
+		driveGroup.GET("/callback", drive.Callback)
+		driveGroup.POST("/sync", drive.Sync)
+		driveGroup.GET("/status", drive.Status)
+		driveGroup.POST("/disconnect", drive.Disconnect)
+	}
+
+	// Settings
+	settingsGroup := api.Group("/settings")
+	{
+		settingsGroup.GET("", settings.Get)
+		settingsGroup.PUT("", settings.Update)
+	}
+}

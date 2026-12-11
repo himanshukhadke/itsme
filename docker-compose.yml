@@ -1,0 +1,59 @@
+version: "3.9"
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: docai-db
+    environment:
+      POSTGRES_USER: docai
+      POSTGRES_PASSWORD: docai_password
+      POSTGRES_DB: personal_document_ai
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docai -d personal_document_ai"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: docai-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    # Uncomment to use GPU:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  app:
+    build: .
+    container_name: docai-app
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://docai:docai_password@db:5432/personal_document_ai?sslmode=disable
+      OLLAMA_BASE_URL: http://ollama:11434
+      STORAGE_PATH: /data/documents
+    ports:
+      - "8080:8080"
+    volumes:
+      - docdata:/data/documents
+
+volumes:
+  pgdata:
+  ollama_data:
+  docdata:

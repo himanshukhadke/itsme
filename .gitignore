@@ -1,0 +1,35 @@
+# Binaries
+/bin/
+*.exe
+*.out
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Data directory (uploaded docs)
+/data/
+
+# Logs
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# macOS
+.DS_Store
+
+# Test coverage
+coverage.out
+coverage.html
+
+# Build artifacts
+dist/
+
+# Go workspace
+go.work
+go.work.sum
