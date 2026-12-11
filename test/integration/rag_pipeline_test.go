@@ -51,6 +51,14 @@ func (m *mockStore) SearchChunksKeyword(_ context.Context, _ uuid.UUID, _ string
 	return m.keywordResults, nil
 }
 
+func (m *mockStore) SearchChunksByFolder(_ context.Context, _ uuid.UUID, _ []float32, _ int, _ float64, _ string) ([]database.ChunkResult, error) {
+	return m.vectorResults, nil
+}
+
+func (m *mockStore) SearchChunksKeywordByFolder(_ context.Context, _ uuid.UUID, _ string, _ int, _ string) ([]database.ChunkResult, error) {
+	return m.keywordResults, nil
+}
+
 func TestRAGPipeline_AnswerWithEvidence(t *testing.T) {
 	docID := uuid.New()
 	store := &mockStore{
@@ -71,7 +79,7 @@ func TestRAGPipeline_AnswerWithEvidence(t *testing.T) {
 	llmMock := &mockLLM{response: "Your PAN number is ABCDE1234F."}
 
 	p := pipeline.New(ret, llmMock)
-	resp, err := p.Answer(context.Background(), uuid.New(), "What is my PAN number?")
+	resp, err := p.Answer(context.Background(), uuid.New(), "What is my PAN number?", "")
 
 	require.NoError(t, err)
 	assert.True(t, resp.EvidenceFound)
@@ -88,7 +96,7 @@ func TestRAGPipeline_NoEvidenceResponse(t *testing.T) {
 	llmMock := &mockLLM{response: "I couldn't find this information in your connected documents."}
 
 	p := pipeline.New(ret, llmMock)
-	resp, err := p.Answer(context.Background(), uuid.New(), "What is my blood type?")
+	resp, err := p.Answer(context.Background(), uuid.New(), "What is my blood type?", "")
 
 	require.NoError(t, err)
 	assert.False(t, resp.EvidenceFound)
@@ -121,7 +129,7 @@ func TestRAGPipeline_MultipleDocuments(t *testing.T) {
 	llmMock := &mockLLM{response: "Your total salary was Rs 175,000 (Rs 85,000 from Persistent + Rs 90,000 from Infosys)."}
 
 	p := pipeline.New(ret, llmMock)
-	resp, err := p.Answer(context.Background(), uuid.New(), "What is my total salary?")
+	resp, err := p.Answer(context.Background(), uuid.New(), "What is my total salary?", "")
 
 	require.NoError(t, err)
 	assert.True(t, resp.EvidenceFound)

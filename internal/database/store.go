@@ -69,11 +69,11 @@ func (s *Store) UpdateUserLastLogin(ctx context.Context, id uuid.UUID) error {
 func (s *Store) CreateDocument(ctx context.Context, doc *models.Document) error {
 	return s.pool.QueryRow(ctx,
 		`INSERT INTO documents
-		 (user_id, filename, original_name, mime_type, size_bytes, storage_path, status, content_hash, drive_file_id)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+		 (user_id, filename, original_name, mime_type, size_bytes, storage_path, status, content_hash, drive_file_id, folder_name)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
 		 RETURNING id, created_at, updated_at`,
 		doc.UserID, doc.Filename, doc.OriginalName, doc.MimeType,
-		doc.SizeBytes, doc.StoragePath, doc.Status, doc.ContentHash, doc.DriveFileID,
+		doc.SizeBytes, doc.StoragePath, doc.Status, doc.ContentHash, doc.DriveFileID, doc.FolderName,
 	).Scan(&doc.ID, &doc.CreatedAt, &doc.UpdatedAt)
 }
 
@@ -81,13 +81,13 @@ func (s *Store) GetDocument(ctx context.Context, id, userID uuid.UUID) (*models.
 	doc := &models.Document{}
 	err := s.pool.QueryRow(ctx,
 		`SELECT id, user_id, filename, original_name, mime_type, size_bytes, storage_path,
-		 status, error_message, page_count, chunk_count, content_hash,
+		 status, error_message, page_count, chunk_count, content_hash, folder_name,
 		 drive_file_id, drive_mod_time, created_at, updated_at, indexed_at
 		 FROM documents WHERE id = $1 AND user_id = $2`, id, userID,
 	).Scan(
 		&doc.ID, &doc.UserID, &doc.Filename, &doc.OriginalName, &doc.MimeType,
 		&doc.SizeBytes, &doc.StoragePath, &doc.Status, &doc.ErrorMessage,
-		&doc.PageCount, &doc.ChunkCount, &doc.ContentHash,
+		&doc.PageCount, &doc.ChunkCount, &doc.ContentHash, &doc.FolderName,
 		&doc.DriveFileID, &doc.DriveModTime, &doc.CreatedAt, &doc.UpdatedAt, &doc.IndexedAt,
 	)
 	if err == pgx.ErrNoRows {
@@ -99,9 +99,9 @@ func (s *Store) GetDocument(ctx context.Context, id, userID uuid.UUID) (*models.
 func (s *Store) ListDocuments(ctx context.Context, userID uuid.UUID) ([]models.Document, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT id, user_id, filename, original_name, mime_type, size_bytes, storage_path,
-		 status, error_message, page_count, chunk_count, content_hash,
+		 status, error_message, page_count, chunk_count, content_hash, folder_name,
 		 drive_file_id, drive_mod_time, created_at, updated_at, indexed_at
-		 FROM documents WHERE user_id = $1 ORDER BY created_at DESC`, userID)
+		 FROM documents WHERE user_id = $1 ORDER BY folder_name ASC, created_at DESC`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -113,7 +113,7 @@ func (s *Store) ListDocuments(ctx context.Context, userID uuid.UUID) ([]models.D
 		if err := rows.Scan(
 			&doc.ID, &doc.UserID, &doc.Filename, &doc.OriginalName, &doc.MimeType,
 			&doc.SizeBytes, &doc.StoragePath, &doc.Status, &doc.ErrorMessage,
-			&doc.PageCount, &doc.ChunkCount, &doc.ContentHash,
+			&doc.PageCount, &doc.ChunkCount, &doc.ContentHash, &doc.FolderName,
 			&doc.DriveFileID, &doc.DriveModTime, &doc.CreatedAt, &doc.UpdatedAt, &doc.IndexedAt,
 		); err != nil {
 			return nil, err
@@ -121,6 +121,27 @@ func (s *Store) ListDocuments(ctx context.Context, userID uuid.UUID) ([]models.D
 		docs = append(docs, doc)
 	}
 	return docs, rows.Err()
+}
+
+func (s *Store) ListFolders(ctx context.Context, userID uuid.UUID) ([]string, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT DISTINCT folder_name FROM documents
+		 WHERE user_id = $1 AND folder_name != ''
+		 ORDER BY folder_name ASC`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var folders []string
+	for rows.Next() {
+		var f string
+		if err := rows.Scan(&f); err != nil {
+			return nil, err
+		}
+		folders = append(folders, f)
+	}
+	return folders, rows.Err()
 }
 
 func (s *Store) UpdateDocumentStatus(ctx context.Context, id uuid.UUID, status models.DocumentStatus, errMsg string) error {
@@ -149,13 +170,13 @@ func (s *Store) GetDocumentByDriveFileID(ctx context.Context, driveFileID string
 	doc := &models.Document{}
 	err := s.pool.QueryRow(ctx,
 		`SELECT id, user_id, filename, original_name, mime_type, size_bytes, storage_path,
-		 status, error_message, page_count, chunk_count, content_hash,
+		 status, error_message, page_count, chunk_count, content_hash, folder_name,
 		 drive_file_id, drive_mod_time, created_at, updated_at, indexed_at
 		 FROM documents WHERE drive_file_id = $1 AND user_id = $2`, driveFileID, userID,
 	).Scan(
 		&doc.ID, &doc.UserID, &doc.Filename, &doc.OriginalName, &doc.MimeType,
 		&doc.SizeBytes, &doc.StoragePath, &doc.Status, &doc.ErrorMessage,
-		&doc.PageCount, &doc.ChunkCount, &doc.ContentHash,
+		&doc.PageCount, &doc.ChunkCount, &doc.ContentHash, &doc.FolderName,
 		&doc.DriveFileID, &doc.DriveModTime, &doc.CreatedAt, &doc.UpdatedAt, &doc.IndexedAt,
 	)
 	if err == pgx.ErrNoRows {
@@ -200,8 +221,19 @@ func (s *Store) DeleteChunksByDocument(ctx context.Context, documentID uuid.UUID
 	return err
 }
 
+// ChunkResult is a chunk row joined with the parent document name and a similarity score.
+type ChunkResult struct {
+	ID           uuid.UUID
+	DocumentID   uuid.UUID
+	UserID       uuid.UUID
+	ChunkIndex   int
+	PageNumber   int
+	Content      string
+	DocumentName string
+	Similarity   float64
+}
+
 // SearchChunks performs cosine-similarity vector search filtered to a user.
-// Returns chunks with similarity >= threshold, up to limit.
 func (s *Store) SearchChunks(ctx context.Context, userID uuid.UUID, embedding []float32, limit int, threshold float64) ([]ChunkResult, error) {
 	vec := pgvector.NewVector(embedding)
 	rows, err := s.pool.Query(ctx,
@@ -220,22 +252,33 @@ func (s *Store) SearchChunks(ctx context.Context, userID uuid.UUID, embedding []
 		return nil, fmt.Errorf("vector search: %w", err)
 	}
 	defer rows.Close()
-
-	var results []ChunkResult
-	for rows.Next() {
-		r := ChunkResult{}
-		if err := rows.Scan(
-			&r.ID, &r.DocumentID, &r.UserID, &r.ChunkIndex, &r.PageNumber,
-			&r.Content, &r.DocumentName, &r.Similarity,
-		); err != nil {
-			return nil, err
-		}
-		results = append(results, r)
-	}
-	return results, rows.Err()
+	return scanChunkResults(rows)
 }
 
-// SearchChunksKeyword performs a full-text keyword search alongside vector search.
+// SearchChunksByFolder is like SearchChunks but restricted to one folder.
+func (s *Store) SearchChunksByFolder(ctx context.Context, userID uuid.UUID, embedding []float32, limit int, threshold float64, folder string) ([]ChunkResult, error) {
+	vec := pgvector.NewVector(embedding)
+	rows, err := s.pool.Query(ctx,
+		`SELECT c.id, c.document_id, c.user_id, c.chunk_index, c.page_number, c.content,
+		        d.original_name,
+		        1 - (c.embedding <=> $1) AS similarity
+		 FROM chunks c
+		 JOIN documents d ON d.id = c.document_id
+		 WHERE c.user_id = $2
+		   AND d.folder_name = $5
+		   AND 1 - (c.embedding <=> $1) >= $3
+		 ORDER BY c.embedding <=> $1
+		 LIMIT $4`,
+		vec, userID, threshold, limit, folder,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("vector search (folder): %w", err)
+	}
+	defer rows.Close()
+	return scanChunkResults(rows)
+}
+
+// SearchChunksKeyword performs a full-text keyword search.
 func (s *Store) SearchChunksKeyword(ctx context.Context, userID uuid.UUID, query string, limit int) ([]ChunkResult, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT c.id, c.document_id, c.user_id, c.chunk_index, c.page_number, c.content,
@@ -253,7 +296,32 @@ func (s *Store) SearchChunksKeyword(ctx context.Context, userID uuid.UUID, query
 		return nil, fmt.Errorf("keyword search: %w", err)
 	}
 	defer rows.Close()
+	return scanChunkResults(rows)
+}
 
+// SearchChunksKeywordByFolder is like SearchChunksKeyword but restricted to one folder.
+func (s *Store) SearchChunksKeywordByFolder(ctx context.Context, userID uuid.UUID, query string, limit int, folder string) ([]ChunkResult, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT c.id, c.document_id, c.user_id, c.chunk_index, c.page_number, c.content,
+		        d.original_name,
+		        ts_rank(to_tsvector('english', c.content), plainto_tsquery('english', $2)) AS similarity
+		 FROM chunks c
+		 JOIN documents d ON d.id = c.document_id
+		 WHERE c.user_id = $1
+		   AND d.folder_name = $4
+		   AND to_tsvector('english', c.content) @@ plainto_tsquery('english', $2)
+		 ORDER BY similarity DESC
+		 LIMIT $3`,
+		userID, query, limit, folder,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("keyword search (folder): %w", err)
+	}
+	defer rows.Close()
+	return scanChunkResults(rows)
+}
+
+func scanChunkResults(rows pgx.Rows) ([]ChunkResult, error) {
 	var results []ChunkResult
 	for rows.Next() {
 		r := ChunkResult{}
@@ -266,18 +334,6 @@ func (s *Store) SearchChunksKeyword(ctx context.Context, userID uuid.UUID, query
 		results = append(results, r)
 	}
 	return results, rows.Err()
-}
-
-// ChunkResult is a chunk row joined with the parent document name and a similarity score.
-type ChunkResult struct {
-	ID           uuid.UUID
-	DocumentID   uuid.UUID
-	UserID       uuid.UUID
-	ChunkIndex   int
-	PageNumber   int
-	Content      string
-	DocumentName string
-	Similarity   float64
 }
 
 // --- Processing Jobs ---
@@ -331,7 +387,69 @@ func (s *Store) RetryJob(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
-// --- Chat ---
+// --- Chat Sessions ---
+
+func (s *Store) CreateChatSession(ctx context.Context, userID uuid.UUID, title, folderName string) (*models.ChatSession, error) {
+	sess := &models.ChatSession{}
+	err := s.pool.QueryRow(ctx,
+		`INSERT INTO chat_sessions (user_id, title, folder_name) VALUES ($1,$2,$3)
+		 RETURNING id, user_id, title, folder_name, created_at, updated_at`,
+		userID, title, folderName,
+	).Scan(&sess.ID, &sess.UserID, &sess.Title, &sess.FolderName, &sess.CreatedAt, &sess.UpdatedAt)
+	return sess, err
+}
+
+func (s *Store) GetChatSession(ctx context.Context, id, userID uuid.UUID) (*models.ChatSession, error) {
+	sess := &models.ChatSession{}
+	err := s.pool.QueryRow(ctx,
+		`SELECT id, user_id, title, folder_name, created_at, updated_at
+		 FROM chat_sessions WHERE id = $1 AND user_id = $2`, id, userID,
+	).Scan(&sess.ID, &sess.UserID, &sess.Title, &sess.FolderName, &sess.CreatedAt, &sess.UpdatedAt)
+	if err == pgx.ErrNoRows {
+		return nil, nil
+	}
+	return sess, err
+}
+
+func (s *Store) ListChatSessions(ctx context.Context, userID uuid.UUID) ([]models.ChatSession, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT id, user_id, title, folder_name, created_at, updated_at
+		 FROM chat_sessions WHERE user_id = $1 ORDER BY updated_at DESC`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var sessions []models.ChatSession
+	for rows.Next() {
+		s := models.ChatSession{}
+		if err := rows.Scan(&s.ID, &s.UserID, &s.Title, &s.FolderName, &s.CreatedAt, &s.UpdatedAt); err != nil {
+			return nil, err
+		}
+		sessions = append(sessions, s)
+	}
+	return sessions, rows.Err()
+}
+
+func (s *Store) UpdateChatSessionTitle(ctx context.Context, id uuid.UUID, title string) error {
+	_, err := s.pool.Exec(ctx,
+		`UPDATE chat_sessions SET title = $1, updated_at = NOW() WHERE id = $2`, title, id)
+	return err
+}
+
+func (s *Store) UpdateChatSessionTimestamp(ctx context.Context, id uuid.UUID) error {
+	_, err := s.pool.Exec(ctx,
+		`UPDATE chat_sessions SET updated_at = NOW() WHERE id = $1`, id)
+	return err
+}
+
+func (s *Store) DeleteChatSession(ctx context.Context, id, userID uuid.UUID) error {
+	_, err := s.pool.Exec(ctx,
+		`DELETE FROM chat_sessions WHERE id = $1 AND user_id = $2`, id, userID)
+	return err
+}
+
+// --- Chat Messages ---
 
 func (s *Store) SaveChatMessage(ctx context.Context, msg *models.ChatMessage) error {
 	sourcesJSON, err := json.Marshal(msg.SourcesJSON)
@@ -339,15 +457,30 @@ func (s *Store) SaveChatMessage(ctx context.Context, msg *models.ChatMessage) er
 		sourcesJSON = []byte("[]")
 	}
 	return s.pool.QueryRow(ctx,
-		`INSERT INTO chat_messages (user_id, role, content, sources_json) VALUES ($1,$2,$3,$4)
+		`INSERT INTO chat_messages (user_id, session_id, role, content, sources_json) VALUES ($1,$2,$3,$4,$5)
 		 RETURNING id, created_at`,
-		msg.UserID, msg.Role, msg.Content, string(sourcesJSON),
+		msg.UserID, msg.SessionID, msg.Role, msg.Content, string(sourcesJSON),
 	).Scan(&msg.ID, &msg.CreatedAt)
+}
+
+func (s *Store) GetChatHistoryBySession(ctx context.Context, sessionID uuid.UUID) ([]models.ChatMessage, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT id, user_id, COALESCE(session_id, '00000000-0000-0000-0000-000000000000'::uuid),
+		 role, content, sources_json, created_at
+		 FROM chat_messages WHERE session_id = $1 ORDER BY created_at ASC`,
+		sessionID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanChatMessages(rows)
 }
 
 func (s *Store) GetChatHistory(ctx context.Context, userID uuid.UUID, limit int) ([]models.ChatMessage, error) {
 	rows, err := s.pool.Query(ctx,
-		`SELECT id, user_id, role, content, sources_json, created_at
+		`SELECT id, user_id, COALESCE(session_id, '00000000-0000-0000-0000-000000000000'::uuid),
+		 role, content, sources_json, created_at
 		 FROM chat_messages WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2`,
 		userID, limit,
 	)
@@ -355,11 +488,14 @@ func (s *Store) GetChatHistory(ctx context.Context, userID uuid.UUID, limit int)
 		return nil, err
 	}
 	defer rows.Close()
+	return scanChatMessages(rows)
+}
 
+func scanChatMessages(rows pgx.Rows) ([]models.ChatMessage, error) {
 	var msgs []models.ChatMessage
 	for rows.Next() {
 		m := models.ChatMessage{}
-		if err := rows.Scan(&m.ID, &m.UserID, &m.Role, &m.Content, &m.SourcesJSON, &m.CreatedAt); err != nil {
+		if err := rows.Scan(&m.ID, &m.UserID, &m.SessionID, &m.Role, &m.Content, &m.SourcesJSON, &m.CreatedAt); err != nil {
 			return nil, err
 		}
 		msgs = append(msgs, m)

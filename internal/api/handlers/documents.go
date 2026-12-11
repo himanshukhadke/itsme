@@ -40,11 +40,10 @@ var allowedExtensions = map[string]string{
 
 // DocumentHandler handles document CRUD and upload.
 type DocumentHandler struct {
-	store   *database.Store
-	storage *storage.LocalStorage
-	cfg     *config.Config
-	log     zerolog.Logger
-	// jobQueue is used to signal the worker of new jobs
+	store    *database.Store
+	storage  *storage.LocalStorage
+	cfg      *config.Config
+	log      zerolog.Logger
 	jobQueue chan<- uuid.UUID
 }
 
@@ -90,7 +89,9 @@ func (h *DocumentHandler) Upload(c *gin.Context) {
 
 	mimeType := detectMIME(header)
 
-	// Save to storage
+	// Read optional folder name from form field
+	folderName := sanitizeFolderName(c.PostForm("folder"))
+
 	storagePath, err := h.storage.Save(userID, header.Filename, file)
 	if err != nil {
 		h.log.Error().Err(err).Msg("storage save failed")
@@ -98,13 +99,11 @@ func (h *DocumentHandler) Upload(c *gin.Context) {
 		return
 	}
 
-	// Compute content hash for duplicate detection
 	hash, err := processor.HashFile(storagePath)
 	if err != nil {
 		h.log.Warn().Err(err).Msg("hash failed")
 	}
 
-	// Check for duplicate
 	if hash != "" {
 		existing, _ := h.store.GetDocumentByContentHash(c.Request.Context(), hash, userID)
 		if existing != nil {
@@ -126,6 +125,7 @@ func (h *DocumentHandler) Upload(c *gin.Context) {
 		StoragePath:  storagePath,
 		Status:       models.StatusPending,
 		ContentHash:  hash,
+		FolderName:   folderName,
 	}
 
 	if err := h.store.CreateDocument(c.Request.Context(), doc); err != nil {
@@ -134,7 +134,6 @@ func (h *DocumentHandler) Upload(c *gin.Context) {
 		return
 	}
 
-	// Enqueue background processing job
 	job, err := h.store.CreateProcessingJob(c.Request.Context(), doc.ID, userID)
 	if err != nil {
 		h.log.Warn().Err(err).Msg("failed to create processing job")
@@ -142,13 +141,13 @@ func (h *DocumentHandler) Upload(c *gin.Context) {
 		select {
 		case h.jobQueue <- job.DocumentID:
 		default:
-			// Worker will pick it up on next poll cycle
 		}
 	}
 
 	c.JSON(http.StatusAccepted, gin.H{
 		"document_id": doc.ID,
 		"filename":    doc.OriginalName,
+		"folder":      doc.FolderName,
 		"status":      doc.Status,
 		"message":     "document upload accepted; indexing started in background",
 	})
@@ -170,6 +169,24 @@ func (h *DocumentHandler) List(c *gin.Context) {
 		docs = []models.Document{}
 	}
 	c.JSON(http.StatusOK, gin.H{"documents": docs, "count": len(docs)})
+}
+
+func (h *DocumentHandler) ListFolders(c *gin.Context) {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	folders, err := h.store.ListFolders(c.Request.Context(), userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "database error"})
+		return
+	}
+	if folders == nil {
+		folders = []string{}
+	}
+	c.JSON(http.StatusOK, gin.H{"folders": folders})
 }
 
 func (h *DocumentHandler) Get(c *gin.Context) {
@@ -220,7 +237,6 @@ func (h *DocumentHandler) Delete(c *gin.Context) {
 		return
 	}
 
-	// Delete chunks first (cascades via FK in DB, but explicit for safety)
 	if err := h.store.DeleteChunksByDocument(c.Request.Context(), docID); err != nil {
 		h.log.Warn().Err(err).Msg("delete chunks failed")
 	}
@@ -230,7 +246,6 @@ func (h *DocumentHandler) Delete(c *gin.Context) {
 		return
 	}
 
-	// Remove physical file
 	if err := h.storage.Delete(doc.StoragePath); err != nil {
 		h.log.Warn().Err(err).Str("path", doc.StoragePath).Msg("storage delete failed")
 	}
@@ -261,7 +276,6 @@ func (h *DocumentHandler) Reindex(c *gin.Context) {
 		return
 	}
 
-	// Reset to pending
 	if err := h.store.UpdateDocumentStatus(c.Request.Context(), docID, models.StatusPending, ""); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to reset document status"})
 		return
@@ -295,7 +309,6 @@ func validateUpload(header *multipart.FileHeader, maxSize int64) error {
 }
 
 func detectMIME(header *multipart.FileHeader) string {
-	// Prefer extension-based detection; Content-Type from browser is unreliable
 	ext := strings.ToLower(filepath.Ext(header.Filename))
 	if mime, ok := allowedExtensions[ext]; ok {
 		return mime
@@ -305,4 +318,15 @@ func detectMIME(header *multipart.FileHeader) string {
 		return ct
 	}
 	return "application/octet-stream"
+}
+
+// sanitizeFolderName strips path separators and trims whitespace.
+func sanitizeFolderName(name string) string {
+	name = strings.TrimSpace(name)
+	name = strings.ReplaceAll(name, "/", "")
+	name = strings.ReplaceAll(name, "\\", "")
+	if len(name) > 200 {
+		name = name[:200]
+	}
+	return name
 }

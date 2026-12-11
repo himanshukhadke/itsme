@@ -28,6 +28,7 @@ type Document struct {
 	PageCount    int            `json:"page_count" db:"page_count"`
 	ChunkCount   int            `json:"chunk_count" db:"chunk_count"`
 	ContentHash  string         `json:"-" db:"content_hash"`
+	FolderName   string         `json:"folder_name" db:"folder_name"`
 	DriveFileID  string         `json:"drive_file_id,omitempty" db:"drive_file_id"`
 	DriveModTime *time.Time     `json:"-" db:"drive_mod_time"`
 	CreatedAt    time.Time      `json:"created_at" db:"created_at"`
@@ -42,7 +43,6 @@ type Chunk struct {
 	ChunkIndex int       `json:"chunk_index" db:"chunk_index"`
 	PageNumber int       `json:"page_number" db:"page_number"`
 	Content    string    `json:"content" db:"content"`
-	// Embedding stored separately via pgvector
 	TokenCount int       `json:"token_count" db:"token_count"`
 	CreatedAt  time.Time `json:"created_at" db:"created_at"`
 }
@@ -56,29 +56,41 @@ type User struct {
 	LastLoginAt  *time.Time `json:"last_login_at,omitempty" db:"last_login_at"`
 }
 
-type ChatMessage struct {
+type ChatSession struct {
 	ID         uuid.UUID `json:"id" db:"id"`
 	UserID     uuid.UUID `json:"user_id" db:"user_id"`
-	Role       string    `json:"role" db:"role"` // "user" | "assistant"
-	Content    string    `json:"content" db:"content"`
-	SourcesJSON string   `json:"-" db:"sources_json"`
+	Title      string    `json:"title" db:"title"`
+	FolderName string    `json:"folder_name" db:"folder_name"`
 	CreatedAt  time.Time `json:"created_at" db:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at" db:"updated_at"`
+}
+
+type ChatMessage struct {
+	ID          uuid.UUID `json:"id" db:"id"`
+	UserID      uuid.UUID `json:"user_id" db:"user_id"`
+	SessionID   uuid.UUID `json:"session_id" db:"session_id"`
+	Role        string    `json:"role" db:"role"` // "user" | "assistant"
+	Content     string    `json:"content" db:"content"`
+	SourcesJSON string    `json:"-" db:"sources_json"`
+	CreatedAt   time.Time `json:"created_at" db:"created_at"`
 }
 
 type DriveConnection struct {
-	ID               uuid.UUID  `json:"id" db:"id"`
-	UserID           uuid.UUID  `json:"user_id" db:"user_id"`
-	AccessTokenEnc   string     `json:"-" db:"access_token_enc"`
-	RefreshTokenEnc  string     `json:"-" db:"refresh_token_enc"`
-	TokenExpiry      *time.Time `json:"-" db:"token_expiry"`
-	LastSyncAt       *time.Time `json:"last_sync_at,omitempty" db:"last_sync_at"`
-	SyncStatus       string     `json:"sync_status" db:"sync_status"`
-	ConnectedAt      time.Time  `json:"connected_at" db:"connected_at"`
+	ID              uuid.UUID  `json:"id" db:"id"`
+	UserID          uuid.UUID  `json:"user_id" db:"user_id"`
+	AccessTokenEnc  string     `json:"-" db:"access_token_enc"`
+	RefreshTokenEnc string     `json:"-" db:"refresh_token_enc"`
+	TokenExpiry     *time.Time `json:"-" db:"token_expiry"`
+	LastSyncAt      *time.Time `json:"last_sync_at,omitempty" db:"last_sync_at"`
+	SyncStatus      string     `json:"sync_status" db:"sync_status"`
+	ConnectedAt     time.Time  `json:"connected_at" db:"connected_at"`
 }
 
 // AskRequest is the payload for the question-answering endpoint.
 type AskRequest struct {
-	Question string `json:"question" binding:"required,min=1,max=2000"`
+	Question   string     `json:"question" binding:"required,min=1,max=2000"`
+	SessionID  *uuid.UUID `json:"session_id,omitempty"`
+	FolderName string     `json:"folder_name,omitempty"`
 }
 
 // Source is a citation in the RAG response.
@@ -92,9 +104,10 @@ type Source struct {
 
 // AskResponse is what the question-answering endpoint returns.
 type AskResponse struct {
-	Answer        string   `json:"answer"`
-	EvidenceFound bool     `json:"evidence_found"`
-	Sources       []Source `json:"sources"`
+	Answer        string    `json:"answer"`
+	EvidenceFound bool      `json:"evidence_found"`
+	Sources       []Source  `json:"sources"`
+	SessionID     uuid.UUID `json:"session_id"`
 }
 
 // ProcessingJob represents a background indexing job.

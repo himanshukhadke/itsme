@@ -5,158 +5,192 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Personal Document AI</title>
 <style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  :root{
-    --bg:#0f1117;--surface:#1a1d27;--surface2:#22263a;--border:#2e3348;
-    --primary:#6366f1;--primary-hover:#818cf8;--danger:#ef4444;--success:#22c55e;
-    --warning:#f59e0b;--text:#e2e8f0;--text-muted:#94a3b8;--text-dim:#64748b;
-    --radius:8px;--radius-lg:12px
-  }
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.5}
-  a{color:var(--primary);text-decoration:none}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--surface:#1a1d27;--surface2:#22263a;--surface3:#2a2f47;
+  --border:#2e3348;--primary:#6366f1;--primary-hover:#818cf8;
+  --danger:#ef4444;--success:#22c55e;--warning:#f59e0b;
+  --text:#e2e8f0;--text-muted:#94a3b8;--text-dim:#64748b;
+  --radius:8px;--radius-lg:12px;--sidebar:220px
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.5}
 
-  /* ── Layout ── */
-  #app{display:flex;flex-direction:column;height:100vh}
-  header{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:56px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
-  header h1{font-size:1rem;font-weight:700;letter-spacing:-.3px;display:flex;align-items:center;gap:8px}
-  header h1 span{font-size:1.3rem}
-  #user-info{display:flex;align-items:center;gap:12px;font-size:.85rem;color:var(--text-muted)}
-  #user-email{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .btn{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:var(--radius);border:none;cursor:pointer;font-size:.85rem;font-weight:500;transition:background .15s,opacity .15s}
-  .btn:disabled{opacity:.45;cursor:not-allowed}
-  .btn-primary{background:var(--primary);color:#fff}
-  .btn-primary:hover:not(:disabled){background:var(--primary-hover)}
-  .btn-ghost{background:transparent;color:var(--text-muted);border:1px solid var(--border)}
-  .btn-ghost:hover:not(:disabled){background:var(--surface2);color:var(--text)}
-  .btn-danger{background:var(--danger);color:#fff}
-  .btn-danger:hover:not(:disabled){opacity:.85}
-  .btn-sm{padding:4px 10px;font-size:.8rem}
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:var(--radius);border:none;cursor:pointer;font-size:.85rem;font-weight:500;transition:background .15s,opacity .15s}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--primary-hover)}
+.btn-ghost{background:transparent;color:var(--text-muted);border:1px solid var(--border)}
+.btn-ghost:hover:not(:disabled){background:var(--surface2);color:var(--text)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover:not(:disabled){opacity:.85}
+.btn-sm{padding:4px 10px;font-size:.8rem}
+.btn-icon{padding:4px 6px;border-radius:6px;border:none;background:transparent;color:var(--text-dim);cursor:pointer;font-size:.9rem;line-height:1;transition:color .15s,background .15s}
+.btn-icon:hover{color:var(--danger);background:rgba(239,68,68,.1)}
 
-  nav{display:flex;gap:2px;padding:8px 24px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
-  .nav-tab{padding:6px 16px;border-radius:var(--radius);font-size:.875rem;cursor:pointer;border:none;background:transparent;color:var(--text-muted);font-weight:500;transition:all .15s}
-  .nav-tab:hover{color:var(--text);background:var(--surface2)}
-  .nav-tab.active{background:var(--primary);color:#fff}
+/* ── App shell ── */
+#app{display:flex;flex-direction:column;height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:52px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+header h1{font-size:.95rem;font-weight:700;display:flex;align-items:center;gap:8px}
+#user-info{display:flex;align-items:center;gap:10px;font-size:.82rem;color:var(--text-muted)}
+#user-email{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-  main{flex:1;overflow:hidden;display:flex;flex-direction:column}
-  .panel{display:none;flex:1;overflow:auto;padding:24px}
-  .panel.active{display:flex;flex-direction:column;gap:20px}
+nav{display:flex;gap:2px;padding:6px 20px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0;align-items:center}
+.nav-tab{padding:5px 14px;border-radius:var(--radius);font-size:.85rem;cursor:pointer;border:none;background:transparent;color:var(--text-muted);font-weight:500;transition:all .15s}
+.nav-tab:hover{color:var(--text);background:var(--surface2)}
+.nav-tab.active{background:var(--primary);color:#fff}
 
-  /* ── Auth ── */
-  #auth-panel{align-items:center;justify-content:center}
-  .auth-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px;width:100%;max-width:400px}
-  .auth-card h2{margin-bottom:4px;font-size:1.25rem}
-  .auth-card p{color:var(--text-muted);font-size:.875rem;margin-bottom:24px}
-  .auth-tabs{display:flex;gap:2px;margin-bottom:20px;border-radius:var(--radius);background:var(--surface2);padding:3px}
-  .auth-tab{flex:1;padding:6px;border-radius:6px;border:none;background:transparent;color:var(--text-muted);font-size:.875rem;cursor:pointer;font-weight:500;transition:all .15s}
-  .auth-tab.active{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.3)}
-  .form-group{margin-bottom:16px}
-  label{display:block;font-size:.8rem;font-weight:500;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
-  input[type=email],input[type=password],input[type=text],textarea{width:100%;padding:9px 12px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:.875rem;outline:none;transition:border .15s}
-  input:focus,textarea:focus{border-color:var(--primary)}
-  .error-msg{color:var(--danger);font-size:.8rem;margin-top:8px;min-height:18px}
-  .success-msg{color:var(--success);font-size:.8rem;margin-top:8px;min-height:18px}
+main{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.panel{display:none;flex:1;overflow:auto;padding:20px}
+.panel.active{display:flex;flex-direction:column;gap:16px}
 
-  /* ── Documents ── */
-  .upload-zone{border:2px dashed var(--border);border-radius:var(--radius-lg);padding:32px;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface)}
-  .upload-zone:hover,.upload-zone.drag-over{border-color:var(--primary);background:rgba(99,102,241,.05)}
-  .upload-zone p{color:var(--text-muted);font-size:.875rem;margin-top:8px}
-  .upload-zone .upload-icon{font-size:2rem;margin-bottom:4px}
-  #file-input{display:none}
-  .upload-progress{margin-top:12px;display:none}
-  .progress-bar{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden;margin-top:6px}
-  .progress-fill{height:100%;background:var(--primary);border-radius:2px;transition:width .3s}
+/* ── Forms ── */
+.form-group{margin-bottom:14px}
+label{display:block;font-size:.78rem;font-weight:600;color:var(--text-muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+input[type=email],input[type=password],input[type=text],textarea,select{width:100%;padding:8px 11px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:.875rem;outline:none;transition:border .15s;font-family:inherit}
+input:focus,textarea:focus,select:focus{border-color:var(--primary)}
+select option{background:var(--surface2)}
+.error-msg{color:var(--danger);font-size:.8rem;margin-top:6px;min-height:16px}
 
-  .doc-list{display:flex;flex-direction:column;gap:10px}
-  .doc-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;display:flex;align-items:center;gap:14px;transition:border .15s}
-  .doc-card:hover{border-color:var(--border)}
-  .doc-icon{font-size:1.5rem;flex-shrink:0}
-  .doc-info{flex:1;min-width:0}
-  .doc-name{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.9rem}
-  .doc-meta{font-size:.78rem;color:var(--text-dim);margin-top:2px}
-  .doc-actions{display:flex;gap:6px;flex-shrink:0}
-  .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
-  .badge-pending{background:rgba(245,158,11,.12);color:var(--warning)}
-  .badge-processing{background:rgba(99,102,241,.12);color:#818cf8}
-  .badge-indexed{background:rgba(34,197,94,.12);color:var(--success)}
-  .badge-failed{background:rgba(239,68,68,.12);color:var(--danger)}
-  .dot{width:5px;height:5px;border-radius:50%;background:currentColor;animation:pulse 1.5s infinite}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+/* ── Auth ── */
+#auth-panel{align-items:center;justify-content:center}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px;width:100%;max-width:380px}
+.auth-card h2{margin-bottom:3px;font-size:1.2rem}
+.auth-card p{color:var(--text-muted);font-size:.85rem;margin-bottom:20px}
+.auth-tabs{display:flex;gap:2px;margin-bottom:16px;border-radius:var(--radius);background:var(--surface2);padding:3px}
+.auth-tab{flex:1;padding:5px;border-radius:6px;border:none;background:transparent;color:var(--text-muted);font-size:.85rem;cursor:pointer;font-weight:500;transition:all .15s}
+.auth-tab.active{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.3)}
 
-  .empty-state{text-align:center;padding:48px;color:var(--text-muted)}
-  .empty-state .icon{font-size:3rem;margin-bottom:12px;opacity:.4}
-  .empty-state h3{font-size:1rem;margin-bottom:6px}
-  .empty-state p{font-size:.875rem}
+/* ── Upload zone ── */
+.upload-zone{border:2px dashed var(--border);border-radius:var(--radius-lg);padding:24px;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface)}
+.upload-zone:hover,.upload-zone.drag-over{border-color:var(--primary);background:rgba(99,102,241,.05)}
+.upload-zone p{color:var(--text-muted);font-size:.82rem;margin-top:6px}
+.upload-zone .upload-icon{font-size:1.8rem;margin-bottom:3px}
+.upload-actions{display:flex;gap:10px;justify-content:center;margin-top:10px}
+#file-input,#folder-input{display:none}
+.progress-bar{height:3px;background:var(--surface2);border-radius:2px;overflow:hidden;margin-top:8px}
+.progress-fill{height:100%;background:var(--primary);border-radius:2px;transition:width .3s}
+#upload-status{font-size:.8rem;color:var(--text-muted);margin-top:6px;min-height:16px}
 
-  /* ── Chat ── */
-  #chat-panel{padding:0;overflow:hidden}
-  .chat-layout{display:flex;flex-direction:column;height:100%}
-  .chat-messages{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px}
-  .chat-input-area{padding:16px 24px;border-top:1px solid var(--border);background:var(--surface)}
-  .chat-input-row{display:flex;gap:10px;align-items:flex-end}
-  #question-input{flex:1;resize:none;min-height:44px;max-height:120px;padding:10px 14px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:.875rem;font-family:inherit;line-height:1.5;outline:none;transition:border .15s}
-  #question-input:focus{border-color:var(--primary)}
-  .message{max-width:720px}
-  .message.user{align-self:flex-end}
-  .message.assistant{align-self:flex-start;width:100%}
-  .message-bubble{padding:12px 16px;border-radius:var(--radius-lg);font-size:.875rem;line-height:1.6}
-  .message.user .message-bubble{background:var(--primary);color:#fff;border-bottom-right-radius:4px}
-  .message.assistant .message-bubble{background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:4px}
-  .thinking{display:flex;gap:5px;align-items:center;padding:4px 0}
-  .thinking span{width:7px;height:7px;border-radius:50%;background:var(--text-muted);animation:bounce .9s infinite}
-  .thinking span:nth-child(2){animation-delay:.15s}
-  .thinking span:nth-child(3){animation-delay:.3s}
-  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-  .sources{margin-top:12px;display:flex;flex-direction:column;gap:6px}
-  .source-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;font-size:.8rem}
-  .source-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
-  .source-doc{font-weight:600;color:var(--primary-hover)}
-  .source-page{color:var(--text-dim)}
-  .source-excerpt{color:var(--text-muted);line-height:1.5;font-style:italic}
-  .no-evidence{color:var(--text-muted);font-style:italic;font-size:.85rem;margin-top:6px}
-  .chat-hint{font-size:.78rem;color:var(--text-dim);text-align:center;margin-top:6px}
+/* ── Document list ── */
+.doc-list{display:flex;flex-direction:column;gap:8px}
+.folder-group{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.folder-header{display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;user-select:none;font-size:.85rem;font-weight:600;background:var(--surface2);border-bottom:1px solid var(--border)}
+.folder-header:hover{background:var(--surface3)}
+.folder-toggle{transition:transform .2s;font-size:.7rem;color:var(--text-dim)}
+.folder-toggle.open{transform:rotate(90deg)}
+.folder-docs{display:flex;flex-direction:column}
+.folder-docs.collapsed{display:none}
+.doc-card{padding:12px 14px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);transition:background .15s}
+.doc-card:last-child{border-bottom:none}
+.doc-card:hover{background:var(--surface2)}
+.doc-icon{font-size:1.3rem;flex-shrink:0}
+.doc-info{flex:1;min-width:0}
+.doc-name{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.85rem}
+.doc-meta{font-size:.75rem;color:var(--text-dim);margin-top:1px}
+.doc-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:20px;font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.badge-pending{background:rgba(245,158,11,.12);color:var(--warning)}
+.badge-processing{background:rgba(99,102,241,.12);color:#818cf8}
+.badge-indexed{background:rgba(34,197,94,.12);color:var(--success)}
+.badge-failed{background:rgba(239,68,68,.12);color:var(--danger)}
+.dot{width:5px;height:5px;border-radius:50%;background:currentColor;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.empty-state{text-align:center;padding:40px;color:var(--text-muted)}
+.empty-state .icon{font-size:2.5rem;margin-bottom:10px;opacity:.4}
+.empty-state h3{font-size:.95rem;margin-bottom:4px}
+.empty-state p{font-size:.85rem}
 
-  /* ── Toast ── */
-  #toast-container{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:9999}
-  .toast{padding:10px 16px;border-radius:var(--radius);font-size:.85rem;font-weight:500;animation:slide-in .2s ease;max-width:320px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
-  .toast-success{background:#166534;color:#bbf7d0;border-left:3px solid var(--success)}
-  .toast-error{background:#7f1d1d;color:#fecaca;border-left:3px solid var(--danger)}
-  .toast-info{background:#1e3a5f;color:#bfdbfe;border-left:3px solid var(--primary)}
-  @keyframes slide-in{from{transform:translateX(40px);opacity:0}to{transform:translateX(0);opacity:1}}
+/* ── Chat layout ── */
+#chat-panel{padding:0;overflow:hidden}
+.chat-layout{display:flex;height:100%}
 
-  /* ── Spinner ── */
-  .spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
-  @keyframes spin{to{transform:rotate(360deg)}}
+/* sidebar */
+.chat-sidebar{width:var(--sidebar);min-width:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;background:var(--surface);flex-shrink:0}
+.sidebar-top{padding:10px 10px 6px;border-bottom:1px solid var(--border)}
+.session-list{flex:1;overflow-y:auto;padding:4px}
+.session-item{display:flex;align-items:center;border-radius:var(--radius);padding:7px 8px;cursor:pointer;gap:4px;position:relative;group:true}
+.session-item:hover{background:var(--surface2)}
+.session-item.active{background:var(--primary);color:#fff}
+.session-item.active .session-title{color:#fff}
+.session-item.active .session-date{color:rgba(255,255,255,.65)}
+.session-item.active .btn-icon{color:rgba(255,255,255,.7)}
+.session-item.active .btn-icon:hover{color:#fff;background:rgba(255,255,255,.15)}
+.session-title-wrap{flex:1;min-width:0}
+.session-title{font-size:.82rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.session-title-input{font-size:.82rem;font-weight:500;width:100%;background:transparent;border:none;border-bottom:1px solid var(--primary);color:var(--text);outline:none;padding:0}
+.session-date{font-size:.7rem;color:var(--text-dim);margin-top:1px}
+.session-delete{opacity:0;transition:opacity .15s;flex-shrink:0}
+.session-item:hover .session-delete{opacity:1}
 
-  /* ── Section header ── */
-  .section-header{display:flex;align-items:center;justify-content:space-between}
-  .section-title{font-size:1rem;font-weight:600}
-  .section-subtitle{font-size:.8rem;color:var(--text-muted);margin-top:2px}
+/* chat messages */
+.chat-main{flex:1;display:flex;flex-direction:column;min-width:0}
+.chat-toolbar{padding:8px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;background:var(--surface);flex-shrink:0}
+.chat-toolbar select{max-width:200px;font-size:.8rem;padding:5px 8px}
+.chat-messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+.chat-input-area{padding:12px 16px;border-top:1px solid var(--border);background:var(--surface)}
+.chat-input-row{display:flex;gap:8px;align-items:flex-end}
+#question-input{flex:1;resize:none;min-height:40px;max-height:120px;padding:9px 12px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:.875rem;font-family:inherit;line-height:1.5;outline:none;transition:border .15s}
+#question-input:focus{border-color:var(--primary)}
+.chat-hint{font-size:.74rem;color:var(--text-dim);text-align:center;margin-top:5px}
 
-  /* ── Drive ── */
-  .drive-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px;display:flex;flex-direction:column;gap:16px}
-  .drive-status-row{display:flex;align-items:center;gap:14px}
-  .drive-icon-big{font-size:2.5rem}
-  .drive-status-text h3{font-size:1rem;font-weight:600;margin-bottom:4px}
-  .drive-status-text p{font-size:.85rem;color:var(--text-muted)}
-  .drive-actions{display:flex;gap:10px;flex-wrap:wrap}
-  .connect-btn{background:white;color:#1a1a1a;border:none;padding:10px 20px;border-radius:var(--radius);font-size:.875rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:opacity .15s}
-  .connect-btn:hover{opacity:.9}
-  .connect-btn:disabled{opacity:.5;cursor:not-allowed}
-  .drive-files{margin-top:4px}
-  .drive-files-header{font-size:.8rem;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
-  .drive-sync-info{background:var(--surface2);border-radius:var(--radius);padding:14px 16px;font-size:.82rem;color:var(--text-muted);line-height:1.6}
+/* messages */
+.message{max-width:680px}
+.message.user{align-self:flex-end}
+.message.assistant{align-self:flex-start;width:100%}
+.message-bubble{padding:10px 14px;border-radius:var(--radius-lg);font-size:.875rem;line-height:1.6}
+.message.user .message-bubble{background:var(--primary);color:#fff;border-bottom-right-radius:4px}
+.message.assistant .message-bubble{background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:4px}
+.thinking{display:flex;gap:5px;align-items:center;padding:3px 0}
+.thinking span{width:7px;height:7px;border-radius:50%;background:var(--text-muted);animation:bounce .9s infinite}
+.thinking span:nth-child(2){animation-delay:.15s}
+.thinking span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.sources{margin-top:10px;display:flex;flex-direction:column;gap:5px}
+.source-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:8px 11px;font-size:.78rem}
+.source-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:3px}
+.source-doc{font-weight:600;color:var(--primary-hover)}
+.source-page{color:var(--text-dim)}
+.source-excerpt{color:var(--text-muted);line-height:1.5;font-style:italic}
+.no-evidence{color:var(--text-muted);font-style:italic;font-size:.82rem;margin-top:5px}
 
-  /* ── Responsive ── */
-  @media(max-width:600px){
-    header{padding:0 14px}
-    .panel{padding:16px}
-    nav{padding:8px 14px}
-  }
+/* ── Drive ── */
+.drive-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;display:flex;flex-direction:column;gap:14px}
+.drive-status-row{display:flex;align-items:center;gap:14px}
+.drive-icon-big{font-size:2.2rem}
+.drive-status-text h3{font-size:.95rem;font-weight:600;margin-bottom:3px}
+.drive-status-text p{font-size:.82rem;color:var(--text-muted)}
+.drive-actions{display:flex;gap:8px;flex-wrap:wrap}
+.connect-btn{background:white;color:#1a1a1a;border:none;padding:9px 18px;border-radius:var(--radius);font-size:.85rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:opacity .15s}
+.connect-btn:hover{opacity:.9}
+.connect-btn:disabled{opacity:.5;cursor:not-allowed}
+.drive-info-box{background:var(--surface2);border-radius:var(--radius);padding:12px 14px;font-size:.8rem;color:var(--text-muted);line-height:1.6}
+
+/* ── Toast ── */
+#toast-container{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:7px;z-index:9999}
+.toast{padding:9px 14px;border-radius:var(--radius);font-size:.82rem;font-weight:500;animation:slide-in .2s ease;max-width:300px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.toast-success{background:#166534;color:#bbf7d0;border-left:3px solid var(--success)}
+.toast-error{background:#7f1d1d;color:#fecaca;border-left:3px solid var(--danger)}
+.toast-info{background:#1e3a5f;color:#bfdbfe;border-left:3px solid var(--primary)}
+@keyframes slide-in{from{transform:translateX(40px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* ── Misc ── */
+.spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.section-title{font-size:.95rem;font-weight:600}
+.section-subtitle{font-size:.78rem;color:var(--text-muted);margin-top:2px}
+
+@media(max-width:600px){
+  .chat-sidebar{width:160px;min-width:160px}
+  .panel{padding:14px}
+}
 </style>
 </head>
 <body>
 
 <div id="auth-wrap">
+  <!-- Main App -->
   <div id="app" style="display:none">
     <header>
       <h1><span>🧠</span> Personal Document AI</h1>
@@ -169,74 +203,90 @@
       <button class="nav-tab active" data-tab="documents" onclick="switchTab('documents')">📄 Documents</button>
       <button class="nav-tab" data-tab="chat" onclick="switchTab('chat')">💬 Chat</button>
       <button class="nav-tab" data-tab="drive" onclick="switchTab('drive')">☁️ Google Drive</button>
-      <button class="btn btn-ghost btn-sm" id="new-chat-btn" style="margin-left:auto;display:none" onclick="newChat()">＋ New Chat</button>
     </nav>
     <main>
-      <!-- Documents Panel -->
+
+      <!-- ── Documents Panel ── -->
       <div id="documents-panel" class="panel active">
-        <div>
-          <div class="section-header">
-            <div>
-              <div class="section-title">Your Documents</div>
-              <div class="section-subtitle">Upload PDF, DOCX, TXT, CSV, or XLSX files for AI-powered Q&amp;A</div>
-            </div>
-            <button class="btn btn-ghost btn-sm" onclick="loadDocuments()">↻ Refresh</button>
+        <div class="section-header">
+          <div>
+            <div class="section-title">Your Documents</div>
+            <div class="section-subtitle">Upload files or entire folders — group by project, topic, or date</div>
           </div>
+          <button class="btn btn-ghost btn-sm" onclick="loadDocuments()">↻ Refresh</button>
         </div>
 
-        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <div class="upload-zone" id="upload-zone">
           <div class="upload-icon">📂</div>
-          <strong>Click to upload</strong> or drag and drop
-          <p>PDF · DOCX · TXT · CSV · XLSX &nbsp;·&nbsp; Max 50 MB</p>
-          <div class="upload-progress" id="upload-progress">
-            <div style="font-size:.8rem;color:var(--text-muted)" id="upload-progress-label">Uploading…</div>
-            <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+          <strong>Drag &amp; drop files or a folder here</strong>
+          <p>PDF · DOCX · TXT · CSV · XLSX &nbsp;·&nbsp; Max 50 MB per file</p>
+          <div class="upload-actions">
+            <button class="btn btn-ghost btn-sm" onclick="document.getElementById('file-input').click()">📄 Upload Files</button>
+            <button class="btn btn-ghost btn-sm" onclick="document.getElementById('folder-input').click()">📁 Upload Folder</button>
           </div>
-          <input type="file" id="file-input" accept=".pdf,.docx,.doc,.txt,.csv,.xlsx">
+          <div id="upload-status"></div>
+          <div class="progress-bar" id="upload-progress-bar" style="display:none"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+          <input type="file" id="file-input" multiple accept=".pdf,.docx,.doc,.txt,.csv,.xlsx">
+          <input type="file" id="folder-input" webkitdirectory multiple>
         </div>
 
         <div id="doc-list-container">
-          <div class="empty-state">
-            <div class="icon">📭</div>
-            <h3>No documents yet</h3>
-            <p>Upload your first document to get started</p>
-          </div>
+          <div class="empty-state"><div class="icon">📭</div><h3>No documents yet</h3><p>Upload your first file or folder to get started</p></div>
         </div>
       </div>
 
-      <!-- Chat Panel -->
+      <!-- ── Chat Panel ── -->
       <div id="chat-panel" class="panel">
         <div class="chat-layout">
-          <div class="chat-messages" id="chat-messages">
-            <div class="empty-state" id="chat-empty">
-              <div class="icon">🤖</div>
-              <h3>Ask anything about your documents</h3>
-              <p>Upload and index some documents first, then ask questions here</p>
+
+          <!-- Sidebar -->
+          <div class="chat-sidebar">
+            <div class="sidebar-top">
+              <button class="btn btn-primary" style="width:100%;justify-content:center;font-size:.82rem" onclick="newChat()">＋ New Chat</button>
+            </div>
+            <div class="session-list" id="session-list">
+              <div style="padding:20px 10px;text-align:center;font-size:.8rem;color:var(--text-dim)">No chats yet</div>
             </div>
           </div>
-          <div class="chat-input-area">
-            <div class="chat-input-row">
-              <textarea id="question-input" placeholder="Ask a question about your documents… (Enter to send, Shift+Enter for newline)" rows="1"></textarea>
-              <button class="btn btn-primary" id="ask-btn" onclick="askQuestion()">Send</button>
+
+          <!-- Chat main -->
+          <div class="chat-main">
+            <div class="chat-toolbar">
+              <span style="font-size:.8rem;color:var(--text-muted)">Scope:</span>
+              <select id="folder-select" style="max-width:200px;font-size:.8rem;padding:5px 8px">
+                <option value="">All Documents</option>
+              </select>
             </div>
-            <div class="chat-hint">Answers are grounded only in your uploaded documents.</div>
+            <div class="chat-messages" id="chat-messages">
+              <div class="empty-state" id="chat-empty">
+                <div class="icon">🤖</div>
+                <h3>Ask anything about your documents</h3>
+                <p>Select a folder scope above, then type your question</p>
+              </div>
+            </div>
+            <div class="chat-input-area">
+              <div class="chat-input-row">
+                <textarea id="question-input" placeholder="Ask a question… (Enter to send, Shift+Enter for newline)" rows="1"></textarea>
+                <button class="btn btn-primary" id="ask-btn" onclick="askQuestion()">Send</button>
+              </div>
+              <div class="chat-hint">Answers are grounded only in your uploaded documents.</div>
+            </div>
           </div>
         </div>
       </div>
-      <!-- Drive Panel -->
-      <div id="drive-panel" class="panel">
 
-        <!-- Not connected -->
+      <!-- ── Drive Panel ── -->
+      <div id="drive-panel" class="panel">
         <div id="drive-disconnected">
           <div class="drive-card">
             <div class="drive-status-row">
               <div class="drive-icon-big">☁️</div>
               <div class="drive-status-text">
                 <h3>Connect Google Drive</h3>
-                <p>Allow access once and all your Drive documents get indexed automatically. Any new files added later can be synced with one click.</p>
+                <p>Allow access once and all your Drive documents get indexed automatically.</p>
               </div>
             </div>
-            <div class="drive-sync-info">
+            <div class="drive-info-box">
               <strong>What happens after you connect:</strong><br>
               1. We scan your Drive for PDF, DOCX, TXT, CSV, and XLSX files<br>
               2. Each file is downloaded, chunked, and embedded locally<br>
@@ -245,14 +295,12 @@
             </div>
             <div class="drive-actions">
               <button class="connect-btn" id="drive-connect-btn" onclick="connectDrive()">
-                <svg width="18" height="18" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#4285F4" d="M24 9.5l-7 12.1H3l7-12.1z"/><path fill="#34A853" d="M31 9.5l7 12.1-7 12.1-7-12.1z"/><path fill="#FBBC05" d="M17 21.6l7 12.1H3l-3-5.2z"/><path fill="#EA4335" d="M45 21.6l-7 12.1H17l7-12.1z"/><path fill="#34A853" d="M38 33.7H10l-7-12.1h7z"/></svg>
+                <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#4285F4" d="M24 9.5l-7 12.1H3l7-12.1z"/><path fill="#34A853" d="M31 9.5l7 12.1-7 12.1-7-12.1z"/><path fill="#FBBC05" d="M17 21.6l7 12.1H3l-3-5.2z"/><path fill="#EA4335" d="M45 21.6l-7 12.1H17l7-12.1z"/><path fill="#34A853" d="M38 33.7H10l-7-12.1h7z"/></svg>
                 Sign in with Google
               </button>
             </div>
           </div>
         </div>
-
-        <!-- Connected -->
         <div id="drive-connected" style="display:none">
           <div class="drive-card">
             <div class="drive-status-row">
@@ -267,18 +315,15 @@
               <button class="btn btn-ghost" onclick="disconnectDrive()">Disconnect</button>
             </div>
           </div>
-
-          <div class="drive-sync-info">
-            Sync imports all supported files (PDF, DOCX, TXT, CSV, XLSX) from your Drive that haven't been indexed yet. Already-indexed files are skipped. After sync completes, switch to the <strong>Documents</strong> tab to watch indexing progress.
-          </div>
+          <div class="drive-info-box">Sync imports all supported files from your Drive that haven't been indexed yet. After sync, switch to <strong>Documents</strong> to watch indexing progress.</div>
         </div>
-
       </div>
+
     </main>
   </div>
 
-  <!-- Auth Panel -->
-  <div id="auth-panel" class="panel active" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;padding:24px">
+  <!-- Auth -->
+  <div id="auth-panel" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;padding:20px;background:var(--bg)">
     <div class="auth-card">
       <h2>🧠 Personal Document AI</h2>
       <p>Your private AI assistant for personal documents</p>
@@ -295,9 +340,7 @@
         <input type="password" id="auth-password" placeholder="••••••••" autocomplete="current-password">
       </div>
       <div class="error-msg" id="auth-error"></div>
-      <button class="btn btn-primary" id="auth-btn" onclick="submitAuth()" style="width:100%;justify-content:center;margin-top:4px">
-        Sign in
-      </button>
+      <button class="btn btn-primary" id="auth-btn" onclick="submitAuth()" style="width:100%;justify-content:center;margin-top:4px">Sign in</button>
     </div>
   </div>
 </div>
@@ -305,22 +348,23 @@
 <div id="toast-container"></div>
 
 <script>
-const API = '';  // same origin
+const API = '';
 
-// ── State ──────────────────────────────────────────────────────────
-let token = localStorage.getItem('docai_token') || '';
-let userEmail = localStorage.getItem('docai_email') || '';
-let authMode = 'login';
-let pollTimer = null;
-let documents = [];
+// ── State ─────────────────────────────────────────────────────────────
+let token       = localStorage.getItem('docai_token') || '';
+let userEmail   = localStorage.getItem('docai_email') || '';
+let authMode    = 'login';
+let documents   = [];
+let sessions    = [];
+let activeSessionID = null;
+let folders     = [];
+let pollTimer   = null;
 
-// ── Boot ───────────────────────────────────────────────────────────
+// ── Boot ──────────────────────────────────────────────────────────────
 (function init() {
-  if (token) {
-    showApp();
-  }
-  document.getElementById('auth-email').addEventListener('keydown', onAuthKey);
-  document.getElementById('auth-password').addEventListener('keydown', onAuthKey);
+  if (token) showApp();
+  document.getElementById('auth-email').addEventListener('keydown', e => { if(e.key==='Enter') submitAuth(); });
+  document.getElementById('auth-password').addEventListener('keydown', e => { if(e.key==='Enter') submitAuth(); });
   document.getElementById('question-input').addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); askQuestion(); }
     autoResize(e.target);
@@ -329,461 +373,520 @@ let documents = [];
   setupDragDrop();
 })();
 
-function autoResize(el) {
-  el.style.height = 'auto';
-  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
-}
+function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,120)+'px'; }
 
-// ── Auth ───────────────────────────────────────────────────────────
+// ── Auth ──────────────────────────────────────────────────────────────
 function setAuthMode(mode) {
   authMode = mode;
-  document.getElementById('login-tab').classList.toggle('active', mode === 'login');
-  document.getElementById('register-tab').classList.toggle('active', mode === 'register');
-  document.getElementById('auth-btn').textContent = mode === 'login' ? 'Sign in' : 'Create account';
+  document.getElementById('login-tab').classList.toggle('active', mode==='login');
+  document.getElementById('register-tab').classList.toggle('active', mode==='register');
+  document.getElementById('auth-btn').textContent = mode==='login' ? 'Sign in' : 'Create account';
   document.getElementById('auth-error').textContent = '';
 }
 
-function onAuthKey(e) {
-  if (e.key === 'Enter') submitAuth();
-}
-
 async function submitAuth() {
-  const email = document.getElementById('auth-email').value.trim();
+  const email    = document.getElementById('auth-email').value.trim();
   const password = document.getElementById('auth-password').value;
-  const errEl = document.getElementById('auth-error');
+  const errEl    = document.getElementById('auth-error');
   errEl.textContent = '';
-
   if (!email || !password) { errEl.textContent = 'Please enter email and password.'; return; }
-
   const btn = document.getElementById('auth-btn');
-  btn.disabled = true;
-  btn.innerHTML = '<div class="spinner"></div>';
-
+  btn.disabled = true; btn.innerHTML = '<div class="spinner"></div>';
   try {
-    const path = authMode === 'login' ? '/api/v1/auth/login' : '/api/v1/auth/register';
-    const res = await fetch(API + path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
-    });
+    const path = authMode==='login' ? '/api/v1/auth/login' : '/api/v1/auth/register';
+    const res  = await fetch(API+path, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password}) });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Authentication failed');
-    token = data.token;
+    token     = data.token;
     userEmail = data.email || email;
     localStorage.setItem('docai_token', token);
     localStorage.setItem('docai_email', userEmail);
     showApp();
     toast('Welcome!', 'success');
-  } catch (e) {
-    errEl.textContent = e.message;
-  } finally {
-    btn.disabled = false;
-    btn.textContent = authMode === 'login' ? 'Sign in' : 'Create account';
-  }
+  } catch(e) { errEl.textContent = e.message; }
+  finally { btn.disabled=false; btn.textContent = authMode==='login' ? 'Sign in' : 'Create account'; }
 }
 
 function logout() {
-  token = '';
-  userEmail = '';
-  localStorage.removeItem('docai_token');
-  localStorage.removeItem('docai_email');
-  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-  document.getElementById('app').style.display = 'none';
-  document.getElementById('auth-panel').style.display = 'flex';
-  document.getElementById('auth-email').value = '';
-  document.getElementById('auth-password').value = '';
-  document.getElementById('auth-error').textContent = '';
+  token=''; userEmail='';
+  localStorage.removeItem('docai_token'); localStorage.removeItem('docai_email');
+  if (pollTimer) { clearInterval(pollTimer); pollTimer=null; }
+  document.getElementById('app').style.display='none';
+  document.getElementById('auth-panel').style.display='flex';
+  document.getElementById('auth-email').value='';
+  document.getElementById('auth-password').value='';
+  document.getElementById('auth-error').textContent='';
 }
 
 function showApp() {
-  document.getElementById('auth-panel').style.display = 'none';
-  document.getElementById('app').style.display = 'flex';
+  document.getElementById('auth-panel').style.display='none';
+  document.getElementById('app').style.display='flex';
   document.getElementById('user-email').textContent = userEmail;
-  loadDocuments();
-  loadHistory();
-  loadDriveStatus();
-  // Restore last active tab
+  loadDocuments(); loadFolders(); loadSessions();
   const savedTab = localStorage.getItem('docai_tab') || 'documents';
   switchTab(savedTab);
   startPolling();
-  // Handle OAuth callback: ?drive=connected or ?drive=error
   const params = new URLSearchParams(window.location.search);
-  if (params.get('drive') === 'connected') {
-    toast('Google Drive connected! Starting sync…', 'success');
-    window.history.replaceState({}, '', '/');
-    setTimeout(() => syncDrive(), 800);
-  } else if (params.get('drive') === 'error') {
-    toast('Google Drive connection failed. Check your OAuth credentials in .env', 'error');
-    window.history.replaceState({}, '', '/');
-  }
+  if (params.get('drive')==='connected') { toast('Google Drive connected! Starting sync…','success'); window.history.replaceState({},'','/'); setTimeout(()=>syncDrive(),800); }
+  else if (params.get('drive')==='error') { toast('Google Drive connection failed. Check GOOGLE_CLIENT_ID/.env','error'); window.history.replaceState({},'','/'); }
 }
 
-// ── Tabs ───────────────────────────────────────────────────────────
+// ── Tabs ──────────────────────────────────────────────────────────────
 function switchTab(tab) {
-  document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
-  document.querySelectorAll('.panel').forEach(p => {
-    const id = p.id.replace('-panel', '');
-    p.classList.toggle('active', id === tab);
-  });
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.tab===tab));
+  document.querySelectorAll('.panel').forEach(p => { const id=p.id.replace('-panel',''); p.classList.toggle('active', id===tab); });
   localStorage.setItem('docai_tab', tab);
-  document.getElementById('new-chat-btn').style.display = tab === 'chat' ? 'inline-flex' : 'none';
-  if (tab === 'drive') loadDriveStatus();
+  if (tab==='drive') loadDriveStatus();
 }
 
-// ── API helpers ────────────────────────────────────────────────────
-async function apiFetch(path, opts = {}) {
-  const headers = { Authorization: 'Bearer ' + token, ...(opts.headers || {}) };
-  const res = await fetch(API + path, { ...opts, headers });
-  if (res.status === 401) { logout(); throw new Error('Session expired. Please sign in again.'); }
+// ── API helpers ───────────────────────────────────────────────────────
+async function apiFetch(path, opts={}) {
+  const headers = { Authorization:'Bearer '+token, ...(opts.headers||{}) };
+  const res = await fetch(API+path, {...opts, headers});
+  if (res.status===401) { logout(); throw new Error('Session expired.'); }
   return res;
 }
 
-// ── Documents ──────────────────────────────────────────────────────
+// ── Documents ─────────────────────────────────────────────────────────
 function setupDragDrop() {
   const zone = document.getElementById('upload-zone');
   zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
   zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
   zone.addEventListener('drop', e => {
-    e.preventDefault();
-    zone.classList.remove('drag-over');
-    const file = e.dataTransfer.files[0];
-    if (file) uploadFile(file);
+    e.preventDefault(); zone.classList.remove('drag-over');
+    const items = e.dataTransfer.items;
+    if (items) {
+      const files = [];
+      for (let i=0;i<items.length;i++) {
+        const entry = items[i].webkitGetAsEntry && items[i].webkitGetAsEntry();
+        if (entry && entry.isDirectory) { readDirEntry(entry, entry.name, files, ()=>uploadFiles(files, entry.name)); return; }
+      }
+    }
+    const dropped = Array.from(e.dataTransfer.files);
+    if (dropped.length) uploadFiles(dropped, '');
   });
   document.getElementById('file-input').addEventListener('change', e => {
-    if (e.target.files[0]) uploadFile(e.target.files[0]);
-    e.target.value = '';
+    const files = Array.from(e.target.files); if(files.length) uploadFiles(files,''); e.target.value='';
+  });
+  document.getElementById('folder-input').addEventListener('change', e => {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+    const folder = files[0].webkitRelativePath ? files[0].webkitRelativePath.split('/')[0] : '';
+    uploadFiles(files, folder);
+    e.target.value='';
   });
 }
 
-async function uploadFile(file) {
+function readDirEntry(entry, folderName, fileList, done) {
+  const reader = entry.createReader();
+  reader.readEntries(entries => {
+    let pending = entries.length;
+    if (!pending) { done(); return; }
+    entries.forEach(ent => {
+      if (ent.isFile) {
+        ent.file(f => { f._folder=folderName; fileList.push(f); if(--pending===0) done(); });
+      } else { pending--; if(pending===0) done(); }
+    });
+  });
+}
+
+async function uploadFiles(files, folderName) {
   const allowed = ['.pdf','.docx','.doc','.txt','.csv','.xlsx'];
-  const ext = '.' + file.name.split('.').pop().toLowerCase();
-  if (!allowed.includes(ext)) { toast('File type not supported. Use PDF, DOCX, TXT, CSV, or XLSX.', 'error'); return; }
-  if (file.size > 52428800) { toast('File is too large (max 50 MB).', 'error'); return; }
+  const valid = files.filter(f => allowed.includes('.'+f.name.split('.').pop().toLowerCase()) && f.size<=52428800);
+  if (!valid.length) { toast('No supported files found (PDF, DOCX, TXT, CSV, XLSX, max 50MB).','error'); return; }
 
-  const prog = document.getElementById('upload-progress');
-  const fill = document.getElementById('progress-fill');
-  const label = document.getElementById('upload-progress-label');
-  prog.style.display = 'block';
-  fill.style.width = '30%';
-  label.textContent = 'Uploading ' + file.name + '…';
+  const statusEl = document.getElementById('upload-status');
+  const bar      = document.getElementById('upload-progress-bar');
+  const fill     = document.getElementById('progress-fill');
+  bar.style.display='block'; statusEl.textContent='';
 
-  const form = new FormData();
-  form.append('file', file);
-
-  try {
-    fill.style.width = '60%';
-    const res = await apiFetch('/api/v1/documents/upload', { method: 'POST', body: form });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Upload failed');
-    fill.style.width = '100%';
-    label.textContent = 'Processing…';
-    setTimeout(() => { prog.style.display = 'none'; fill.style.width = '0'; }, 1500);
-    toast('Uploaded! Indexing in background…', 'success');
-    await loadDocuments();
-  } catch (e) {
-    prog.style.display = 'none';
-    fill.style.width = '0';
-    toast(e.message, 'error');
+  let done=0;
+  for (const file of valid) {
+    const fName = file._folder || folderName;
+    statusEl.textContent = `Uploading ${done+1}/${valid.length}: ${file.name}${fName?' ('+fName+')':''}`;
+    fill.style.width = Math.round((done/valid.length)*100)+'%';
+    const form = new FormData();
+    form.append('file', file);
+    if (fName) form.append('folder', fName);
+    try {
+      const res = await apiFetch('/api/v1/documents/upload', {method:'POST', body:form});
+      const data = await res.json();
+      if (!res.ok && res.status!==409) throw new Error(data.error||'Upload failed');
+    } catch(e) { toast(file.name+': '+e.message, 'error'); }
+    done++;
   }
+
+  fill.style.width='100%';
+  statusEl.textContent=`Done — ${done} file(s) uploaded`;
+  setTimeout(()=>{ bar.style.display='none'; fill.style.width='0'; statusEl.textContent=''; },2500);
+  toast(`${done} file(s) uploaded. Indexing in background…`,'success');
+  await loadDocuments(); await loadFolders();
 }
 
 async function loadDocuments() {
   try {
-    const res = await apiFetch('/api/v1/documents');
-    if (!res.ok) return;
-    const data = await res.json();
-    documents = data.documents || [];
-    renderDocuments();
-  } catch (e) {
-    // ignore silently
-  }
+    const res = await apiFetch('/api/v1/documents'); if(!res.ok) return;
+    const data = await res.json(); documents = data.documents||[]; renderDocuments();
+  } catch(e) {}
 }
 
 function renderDocuments() {
   const container = document.getElementById('doc-list-container');
   if (!documents.length) {
-    container.innerHTML = `
-      <div class="empty-state">
-        <div class="icon">📭</div>
-        <h3>No documents yet</h3>
-        <p>Upload your first document to get started</p>
-      </div>`;
+    container.innerHTML = `<div class="empty-state"><div class="icon">📭</div><h3>No documents yet</h3><p>Upload your first file or folder</p></div>`;
     return;
   }
 
-  const rows = documents.map(doc => {
-    const icon = getDocIcon(doc.original_name || doc.filename);
-    const badge = statusBadge(doc.status);
-    const date = new Date(doc.created_at).toLocaleDateString();
-    const size = doc.size_bytes ? formatSize(doc.size_bytes) : '';
-    const meta = [date, size, doc.chunk_count ? `${doc.chunk_count} chunks` : '', doc.page_count ? `${doc.page_count} pages` : ''].filter(Boolean).join(' · ');
-    const errorHtml = doc.error_message ? `<div style="color:var(--danger);font-size:.75rem;margin-top:3px">⚠ ${escHtml(doc.error_message)}</div>` : '';
-    return `
-      <div class="doc-card" id="doc-${doc.id}">
-        <div class="doc-icon">${icon}</div>
+  // Group by folder
+  const groups = {};
+  documents.forEach(doc => {
+    const key = doc.folder_name || '';
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(doc);
+  });
+
+  const html = Object.keys(groups).sort().map(folder => {
+    const docs = groups[folder];
+    const label = folder || '📄 Ungrouped Files';
+    const icon  = folder ? '📁' : '';
+    const rows  = docs.map(doc => {
+      const dicon = getDocIcon(doc.original_name||doc.filename);
+      const badge = statusBadge(doc.status);
+      const date  = new Date(doc.created_at).toLocaleDateString();
+      const size  = doc.size_bytes ? formatSize(doc.size_bytes) : '';
+      const meta  = [date,size,doc.chunk_count?doc.chunk_count+' chunks':'',doc.page_count?doc.page_count+' pages':''].filter(Boolean).join(' · ');
+      const err   = doc.error_message ? `<div style="color:var(--danger);font-size:.72rem;margin-top:2px">⚠ ${escHtml(doc.error_message)}</div>` : '';
+      return `<div class="doc-card">
+        <div class="doc-icon">${dicon}</div>
         <div class="doc-info">
-          <div class="doc-name" title="${escHtml(doc.original_name || doc.filename)}">${escHtml(doc.original_name || doc.filename)}</div>
-          <div class="doc-meta">${meta}</div>
-          ${errorHtml}
+          <div class="doc-name" title="${escHtml(doc.original_name||doc.filename)}">${escHtml(doc.original_name||doc.filename)}</div>
+          <div class="doc-meta">${meta}</div>${err}
         </div>
-        <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+        <div class="doc-actions">
           ${badge}
-          <div class="doc-actions">
-            ${doc.status === 'failed' ? `<button class="btn btn-ghost btn-sm" onclick="reindex('${doc.id}')">↻ Retry</button>` : ''}
-            ${doc.status === 'indexed' ? `<button class="btn btn-ghost btn-sm" onclick="reindex('${doc.id}')">↻ Reindex</button>` : ''}
-            <button class="btn btn-danger btn-sm" onclick="deleteDoc('${doc.id}')">Delete</button>
-          </div>
+          ${doc.status==='failed'?`<button class="btn btn-ghost btn-sm" onclick="reindex('${doc.id}')">↻</button>`:''}
+          ${doc.status==='indexed'?`<button class="btn btn-ghost btn-sm" onclick="reindex('${doc.id}')">↻</button>`:''}
+          <button class="btn btn-danger btn-sm" onclick="deleteDoc('${doc.id}')">✕</button>
         </div>
       </div>`;
+    }).join('');
+
+    return `<div class="folder-group">
+      <div class="folder-header" onclick="toggleFolder(this)">
+        <span class="folder-toggle open">▶</span>
+        ${icon} ${escHtml(label)} <span style="color:var(--text-dim);font-weight:400;margin-left:4px">(${docs.length})</span>
+      </div>
+      <div class="folder-docs">${rows}</div>
+    </div>`;
   }).join('');
 
-  container.innerHTML = `<div class="doc-list">${rows}</div>`;
+  container.innerHTML = `<div class="doc-list">${html}</div>`;
+}
+
+function toggleFolder(header) {
+  const toggle = header.querySelector('.folder-toggle');
+  const docs   = header.nextElementSibling;
+  const open   = toggle.classList.toggle('open');
+  docs.classList.toggle('collapsed', !open);
 }
 
 function getDocIcon(name) {
-  const ext = (name || '').split('.').pop().toLowerCase();
-  const map = { pdf: '📄', docx: '📝', doc: '📝', txt: '📃', csv: '📊', xlsx: '📊' };
-  return map[ext] || '📄';
+  const ext = (name||'').split('.').pop().toLowerCase();
+  return {pdf:'📄',docx:'📝',doc:'📝',txt:'📃',csv:'📊',xlsx:'📊'}[ext]||'📄';
 }
 
 function statusBadge(status) {
-  const cfg = {
-    pending:    ['⏳', 'pending'],
-    processing: ['<span class="dot"></span>', 'processing'],
-    indexed:    ['✓', 'indexed'],
-    failed:     ['✗', 'failed'],
-  };
-  const [icon, cls] = cfg[status] || ['?', 'pending'];
+  const cfg = {pending:['⏳','pending'],processing:['<span class="dot"></span>','processing'],indexed:['✓','indexed'],failed:['✗','failed']};
+  const [icon,cls] = cfg[status]||['?','pending'];
   return `<span class="badge badge-${cls}">${icon} ${status}</span>`;
 }
 
 function formatSize(bytes) {
-  if (bytes < 1024) return bytes + ' B';
-  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
-  return (bytes / 1048576).toFixed(1) + ' MB';
+  if(bytes<1024) return bytes+' B';
+  if(bytes<1048576) return (bytes/1024).toFixed(1)+' KB';
+  return (bytes/1048576).toFixed(1)+' MB';
 }
 
 async function deleteDoc(id) {
-  if (!confirm('Delete this document and all its data?')) return;
+  if(!confirm('Delete this document?')) return;
   try {
-    const res = await apiFetch('/api/v1/documents/' + id, { method: 'DELETE' });
-    if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
-    toast('Document deleted.', 'success');
-    documents = documents.filter(d => d.id !== id);
-    renderDocuments();
-  } catch (e) { toast(e.message, 'error'); }
+    const res = await apiFetch('/api/v1/documents/'+id, {method:'DELETE'});
+    if(!res.ok) { const d=await res.json(); throw new Error(d.error); }
+    toast('Document deleted.','success'); documents=documents.filter(d=>d.id!==id); renderDocuments();
+  } catch(e) { toast(e.message,'error'); }
 }
 
 async function reindex(id) {
   try {
-    const res = await apiFetch('/api/v1/documents/' + id + '/reindex', { method: 'POST' });
-    if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
-    toast('Reindexing started…', 'info');
-    await loadDocuments();
-  } catch (e) { toast(e.message, 'error'); }
+    const res = await apiFetch('/api/v1/documents/'+id+'/reindex', {method:'POST'});
+    if(!res.ok) { const d=await res.json(); throw new Error(d.error); }
+    toast('Reindexing started…','info'); await loadDocuments();
+  } catch(e) { toast(e.message,'error'); }
 }
 
 function startPolling() {
-  if (pollTimer) clearInterval(pollTimer);
-  pollTimer = setInterval(() => {
-    const hasActive = documents.some(d => d.status === 'pending' || d.status === 'processing');
-    if (hasActive) loadDocuments();
-  }, 3000);
+  if(pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(()=>{ if(documents.some(d=>d.status==='pending'||d.status==='processing')) loadDocuments(); },3000);
 }
 
-// ── Chat ───────────────────────────────────────────────────────────
-async function loadHistory() {
+// ── Folders ───────────────────────────────────────────────────────────
+async function loadFolders() {
   try {
-    const res = await apiFetch('/api/v1/chat/history?limit=20');
-    if (!res.ok) return;
-    const data = await res.json();
-    const messages = (data.messages || []).reverse();
-    if (!messages.length) return;
-    document.getElementById('chat-empty').style.display = 'none';
-    messages.forEach(m => {
-      appendMessage('user', m.question);
-      appendAnswerMessage(m.answer, m.evidence_found, m.sources || []);
-    });
-    scrollChat();
-  } catch (e) { /* ignore */ }
+    const res = await apiFetch('/api/v1/documents/folders'); if(!res.ok) return;
+    const data = await res.json(); folders = data.folders||[];
+    const sel = document.getElementById('folder-select');
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">All Documents</option>' + folders.map(f=>`<option value="${escHtml(f)}">${escHtml(f)}</option>`).join('');
+    if (folders.includes(cur)) sel.value = cur;
+  } catch(e){}
 }
 
+// ── Chat Sessions ─────────────────────────────────────────────────────
+async function loadSessions() {
+  try {
+    const res = await apiFetch('/api/v1/chat/sessions'); if(!res.ok) return;
+    const data = await res.json(); sessions = data.sessions||[]; renderSessions();
+  } catch(e) {}
+}
+
+function renderSessions() {
+  const list = document.getElementById('session-list');
+  if (!sessions.length) {
+    list.innerHTML = '<div style="padding:20px 10px;text-align:center;font-size:.8rem;color:var(--text-dim)">No chats yet</div>';
+    return;
+  }
+  list.innerHTML = sessions.map(s => {
+    const active = s.id===activeSessionID;
+    const date   = formatRelativeDate(s.updated_at);
+    return `<div class="session-item${active?' active':''}" id="sess-${s.id}" onclick="loadSession('${s.id}')">
+      <div class="session-title-wrap">
+        <div class="session-title" id="sess-title-${s.id}" ondblclick="startRename('${s.id}',event)">${escHtml(s.title)}</div>
+        <div class="session-date">${date}${s.folder_name?' · 📁'+escHtml(s.folder_name):''}</div>
+      </div>
+      <button class="btn-icon session-delete" title="Delete" onclick="deleteSession('${s.id}',event)">🗑</button>
+    </div>`;
+  }).join('');
+}
+
+function formatRelativeDate(iso) {
+  const d = new Date(iso), now = new Date();
+  const diff = (now-d)/1000;
+  if (diff<60)   return 'just now';
+  if (diff<3600) return Math.floor(diff/60)+'m ago';
+  if (diff<86400)return Math.floor(diff/3600)+'h ago';
+  return d.toLocaleDateString();
+}
+
+async function loadSession(id) {
+  activeSessionID = id;
+  renderSessions();
+  document.getElementById('chat-empty').style.display='none';
+  const container = document.getElementById('chat-messages');
+  container.innerHTML = '';
+  try {
+    const res = await apiFetch('/api/v1/chat/sessions/'+id+'/messages'); if(!res.ok) return;
+    const data = await res.json();
+    // Set folder scope if session has one
+    if (data.session && data.session.folder_name) {
+      const sel = document.getElementById('folder-select');
+      if ([...sel.options].some(o=>o.value===data.session.folder_name)) sel.value=data.session.folder_name;
+    }
+    const msgs = data.messages||[];
+    if (!msgs.length) return;
+    // pair up user+assistant messages
+    for (const m of msgs) {
+      if (m.role==='user') appendMessage('user', m.content);
+      else {
+        let sources=[];
+        try { sources=JSON.parse(m.sources_json||'[]'); } catch(e){}
+        appendAnswerMessage(m.content, sources.length>0, sources);
+      }
+    }
+    scrollChat();
+  } catch(e){}
+}
+
+function newChat() {
+  activeSessionID = null;
+  renderSessions();
+  const container = document.getElementById('chat-messages');
+  container.innerHTML = '';
+  const empty = document.createElement('div');
+  empty.id='chat-empty'; empty.className='empty-state';
+  empty.innerHTML='<div class="icon">🤖</div><h3>Ask anything about your documents</h3><p>Select a folder scope above, then type your question</p>';
+  container.appendChild(empty);
+  document.getElementById('question-input').value='';
+  document.getElementById('question-input').style.height='auto';
+  document.getElementById('question-input').focus();
+  switchTab('chat');
+}
+
+async function deleteSession(id, e) {
+  e.stopPropagation();
+  if (!confirm('Delete this chat?')) return;
+  try {
+    const res = await apiFetch('/api/v1/chat/sessions/'+id, {method:'DELETE'});
+    if(!res.ok) { const d=await res.json(); throw new Error(d.error); }
+    sessions = sessions.filter(s=>s.id!==id);
+    if (activeSessionID===id) { activeSessionID=null; newChat(); }
+    else renderSessions();
+    toast('Chat deleted.','info');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+function startRename(id, e) {
+  e.stopPropagation();
+  const titleEl = document.getElementById('sess-title-'+id);
+  const current = sessions.find(s=>s.id===id)?.title||'';
+  const inp = document.createElement('input');
+  inp.className='session-title-input'; inp.value=current;
+  titleEl.replaceWith(inp); inp.focus(); inp.select();
+  const save = async () => {
+    const newTitle = inp.value.trim() || current;
+    try {
+      const res = await apiFetch('/api/v1/chat/sessions/'+id+'/title', {method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:newTitle})});
+      if(res.ok) { const s=sessions.find(s=>s.id===id); if(s) s.title=newTitle; }
+    } catch(e){}
+    renderSessions();
+  };
+  inp.addEventListener('blur', save);
+  inp.addEventListener('keydown', e => { if(e.key==='Enter'){e.preventDefault();inp.blur();} if(e.key==='Escape'){renderSessions();} });
+}
+
+// ── Ask ───────────────────────────────────────────────────────────────
 async function askQuestion() {
-  const inp = document.getElementById('question-input');
+  const inp      = document.getElementById('question-input');
   const question = inp.value.trim();
   if (!question) return;
 
-  const btn = document.getElementById('ask-btn');
-  btn.disabled = true;
-  btn.innerHTML = '<div class="spinner"></div>';
-  inp.value = '';
-  inp.style.height = 'auto';
-
-  document.getElementById('chat-empty').style.display = 'none';
+  const btn        = document.getElementById('ask-btn');
+  const folderName = document.getElementById('folder-select').value;
+  btn.disabled=true; btn.innerHTML='<div class="spinner"></div>';
+  inp.value=''; inp.style.height='auto';
+  document.getElementById('chat-empty').style.display='none';
   appendMessage('user', question);
-
   const thinkingId = appendThinking();
   scrollChat();
 
   try {
-    const res = await apiFetch('/api/v1/chat/ask', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question })
-    });
+    const body = { question, folder_name: folderName };
+    if (activeSessionID) body.session_id = activeSessionID;
+    const res  = await apiFetch('/api/v1/chat/ask', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data = await res.json();
     removeThinking(thinkingId);
-    if (!res.ok) throw new Error(data.error || 'Request failed');
-    appendAnswerMessage(data.answer, data.evidence_found, data.sources || []);
-  } catch (e) {
+    if (!res.ok) throw new Error(data.error||'Request failed');
+    // Update active session
+    if (data.session_id && data.session_id !== activeSessionID) {
+      activeSessionID = data.session_id;
+      await loadSessions();
+    }
+    appendAnswerMessage(data.answer, data.evidence_found, data.sources||[]);
+  } catch(e) {
     removeThinking(thinkingId);
-    appendAnswerMessage('⚠ ' + e.message, false, []);
+    appendAnswerMessage('⚠ '+e.message, false, []);
   } finally {
-    btn.disabled = false;
-    btn.textContent = 'Send';
-    scrollChat();
+    btn.disabled=false; btn.textContent='Send'; scrollChat();
   }
 }
 
 function appendMessage(role, text) {
   const container = document.getElementById('chat-messages');
   const div = document.createElement('div');
-  div.className = 'message ' + role;
-  div.innerHTML = `<div class="message-bubble">${escHtml(text).replace(/\n/g,'<br>')}</div>`;
+  div.className='message '+role;
+  div.innerHTML=`<div class="message-bubble">${escHtml(text).replace(/\n/g,'<br>')}</div>`;
   container.appendChild(div);
 }
 
 function appendAnswerMessage(answer, evidenceFound, sources) {
   const container = document.getElementById('chat-messages');
   const div = document.createElement('div');
-  div.className = 'message assistant';
-
-  let sourcesHtml = '';
-  if (sources && sources.length > 0) {
-    const cards = sources.map(s => `
+  div.className='message assistant';
+  let sourcesHtml='';
+  if (sources && sources.length>0) {
+    const cards = sources.map(s=>`
       <div class="source-card">
         <div class="source-card-header">
-          <span class="source-doc">📄 ${escHtml(s.document || 'Unknown')}</span>
-          <span class="source-page">Page ${s.page || 1}${s.score ? ' · ' + (s.score * 100).toFixed(0) + '% match' : ''}</span>
+          <span class="source-doc">📄 ${escHtml(s.document||'Unknown')}</span>
+          <span class="source-page">Page ${s.page||1}${s.score?' · '+(s.score*100).toFixed(0)+'%':''}</span>
         </div>
-        <div class="source-excerpt">"${escHtml(s.excerpt || '')}"</div>
+        <div class="source-excerpt">"${escHtml(s.excerpt||'')}"</div>
       </div>`).join('');
-    sourcesHtml = `<div class="sources"><strong style="font-size:.75rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px">Sources</strong>${cards}</div>`;
+    sourcesHtml=`<div class="sources"><strong style="font-size:.72rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:.4px">Sources</strong>${cards}</div>`;
   } else if (!evidenceFound) {
-    sourcesHtml = `<div class="no-evidence">No matching information found in your documents.</div>`;
+    sourcesHtml=`<div class="no-evidence">No matching information found in your documents.</div>`;
   }
-
-  div.innerHTML = `
-    <div class="message-bubble">
-      <div>${escHtml(answer).replace(/\n/g,'<br>')}</div>
-      ${sourcesHtml}
-    </div>`;
+  div.innerHTML=`<div class="message-bubble"><div>${escHtml(answer).replace(/\n/g,'<br>')}</div>${sourcesHtml}</div>`;
   container.appendChild(div);
 }
 
 function appendThinking() {
-  const id = 'thinking-' + Date.now();
+  const id = 'thinking-'+Date.now();
   const container = document.getElementById('chat-messages');
   const div = document.createElement('div');
-  div.className = 'message assistant';
-  div.id = id;
-  div.innerHTML = `<div class="message-bubble"><div class="thinking"><span></span><span></span><span></span></div></div>`;
-  container.appendChild(div);
-  return id;
+  div.className='message assistant'; div.id=id;
+  div.innerHTML=`<div class="message-bubble"><div class="thinking"><span></span><span></span><span></span></div></div>`;
+  container.appendChild(div); return id;
 }
 
-function removeThinking(id) {
-  const el = document.getElementById(id);
-  if (el) el.remove();
-}
+function removeThinking(id) { const el=document.getElementById(id); if(el) el.remove(); }
+function scrollChat() { const c=document.getElementById('chat-messages'); c.scrollTop=c.scrollHeight; }
 
-function scrollChat() {
-  const c = document.getElementById('chat-messages');
-  c.scrollTop = c.scrollHeight;
-}
-
-function newChat() {
-  const container = document.getElementById('chat-messages');
-  container.innerHTML = '';
-  const empty = document.createElement('div');
-  empty.id = 'chat-empty';
-  empty.className = 'empty-state';
-  empty.innerHTML = '<div class="icon">🤖</div><h3>Ask anything about your documents</h3><p>Upload and index some documents first, then ask questions here</p>';
-  container.appendChild(empty);
-  document.getElementById('question-input').value = '';
-  document.getElementById('question-input').style.height = 'auto';
-  document.getElementById('question-input').focus();
-}
-
-// ── Google Drive ───────────────────────────────────────────────────
+// ── Drive ─────────────────────────────────────────────────────────────
 async function loadDriveStatus() {
   try {
-    const res = await apiFetch('/api/v1/drive/status');
-    if (!res.ok) return;
-    const data = await res.json();
-    renderDriveStatus(data);
-  } catch (e) { /* ignore */ }
+    const res = await apiFetch('/api/v1/drive/status'); if(!res.ok) return;
+    const data = await res.json(); renderDriveStatus(data);
+  } catch(e){}
 }
 
 function renderDriveStatus(data) {
-  const connected = data.connected === true;
-  document.getElementById('drive-disconnected').style.display = connected ? 'none' : 'block';
-  document.getElementById('drive-connected').style.display = connected ? 'block' : 'none';
+  const connected = data.connected===true;
+  document.getElementById('drive-disconnected').style.display = connected?'none':'block';
+  document.getElementById('drive-connected').style.display    = connected?'block':'none';
   if (connected && data.last_sync_at) {
     const d = new Date(data.last_sync_at);
-    document.getElementById('drive-last-sync').textContent =
-      'Last synced: ' + d.toLocaleString() + (data.sync_status ? ' · ' + data.sync_status : '');
+    document.getElementById('drive-last-sync').textContent = 'Last synced: '+d.toLocaleString()+(data.sync_status?' · '+data.sync_status:'');
   }
 }
 
-async function connectDrive() {
+function connectDrive() {
   const btn = document.getElementById('drive-connect-btn');
-  btn.disabled = true;
-  btn.innerHTML = '<div class="spinner" style="border-top-color:#1a1a1a"></div> Redirecting…';
-  // Navigate the browser directly — token passed as query param since
-  // a browser redirect can't set Authorization headers
-  window.location.href = '/api/v1/drive/connect?token=' + encodeURIComponent(token);
+  btn.disabled=true; btn.innerHTML='<div class="spinner" style="border-top-color:#1a1a1a"></div> Redirecting…';
+  window.location.href='/api/v1/drive/connect?token='+encodeURIComponent(token);
 }
 
 async function syncDrive() {
   const btn = document.getElementById('drive-sync-btn');
-  if (btn) { btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Syncing…'; }
+  if(btn){btn.disabled=true;btn.innerHTML='<div class="spinner"></div> Syncing…';}
   try {
-    const res = await apiFetch('/api/v1/drive/sync', { method: 'POST' });
-    if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
-    toast('Sync started — files will appear in Documents as they index.', 'info');
-    setTimeout(() => { loadDriveStatus(); loadDocuments(); }, 2000);
-  } catch (e) {
-    toast('Sync failed: ' + e.message, 'error');
-  } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = '↻ Sync Now'; }
-  }
+    const res = await apiFetch('/api/v1/drive/sync',{method:'POST'});
+    if(!res.ok){const d=await res.json();throw new Error(d.error);}
+    toast('Sync started — files will appear in Documents as they index.','info');
+    setTimeout(()=>{loadDriveStatus();loadDocuments();},2000);
+  } catch(e) { toast('Sync failed: '+e.message,'error'); }
+  finally { if(btn){btn.disabled=false;btn.innerHTML='↻ Sync Now';} }
 }
 
 async function disconnectDrive() {
-  if (!confirm('Disconnect Google Drive? Your already-indexed documents will remain.')) return;
+  if(!confirm('Disconnect Google Drive? Your already-indexed documents will remain.')) return;
   try {
-    const res = await apiFetch('/api/v1/drive/disconnect', { method: 'POST' });
-    if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
-    toast('Google Drive disconnected.', 'info');
-    renderDriveStatus({ connected: false });
-  } catch (e) { toast(e.message, 'error'); }
+    const res = await apiFetch('/api/v1/drive/disconnect',{method:'POST'});
+    if(!res.ok){const d=await res.json();throw new Error(d.error);}
+    toast('Google Drive disconnected.','info'); renderDriveStatus({connected:false});
+  } catch(e){toast(e.message,'error');}
 }
 
-// ── Toast ──────────────────────────────────────────────────────────
-function toast(msg, type = 'info') {
+// ── Toast ─────────────────────────────────────────────────────────────
+function toast(msg, type='info') {
   const container = document.getElementById('toast-container');
   const el = document.createElement('div');
-  el.className = `toast toast-${type}`;
-  el.textContent = msg;
-  container.appendChild(el);
-  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 300); }, 3500);
+  el.className=`toast toast-${type}`; el.textContent=msg; container.appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity .3s';setTimeout(()=>el.remove(),300);},3500);
 }
 
-// ── Helpers ────────────────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────────────
 function escHtml(str) {
-  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 </script>
 </body>

@@ -14,6 +14,8 @@ import (
 type SearchStore interface {
 	SearchChunks(ctx context.Context, userID uuid.UUID, embedding []float32, limit int, threshold float64) ([]database.ChunkResult, error)
 	SearchChunksKeyword(ctx context.Context, userID uuid.UUID, query string, limit int) ([]database.ChunkResult, error)
+	SearchChunksByFolder(ctx context.Context, userID uuid.UUID, embedding []float32, limit int, threshold float64, folder string) ([]database.ChunkResult, error)
+	SearchChunksKeywordByFolder(ctx context.Context, userID uuid.UUID, query string, limit int, folder string) ([]database.ChunkResult, error)
 }
 
 // Retriever performs hybrid vector + keyword search.
@@ -35,19 +37,27 @@ func NewWithStore(store SearchStore, embedder embedding.Embedder, topK int, thre
 }
 
 // Retrieve runs hybrid search and returns deduplicated results.
-func (r *Retriever) Retrieve(ctx context.Context, userID uuid.UUID, query string) ([]database.ChunkResult, error) {
+// If folderName is non-empty, search is scoped to that folder only.
+func (r *Retriever) Retrieve(ctx context.Context, userID uuid.UUID, query, folderName string) ([]database.ChunkResult, error) {
 	vec, err := r.embedder.Embed(ctx, query)
 	if err != nil {
 		return nil, err
 	}
-	vectorResults, err := r.store.SearchChunks(ctx, userID, vec, r.topK, r.threshold)
-	if err != nil {
-		return nil, err
-	}
 
-	keywordResults, err := r.store.SearchChunksKeyword(ctx, userID, query, r.topK)
-	if err != nil {
-		keywordResults = nil
+	var vectorResults, keywordResults []database.ChunkResult
+
+	if folderName != "" {
+		vectorResults, err = r.store.SearchChunksByFolder(ctx, userID, vec, r.topK, r.threshold, folderName)
+		if err != nil {
+			return nil, err
+		}
+		keywordResults, _ = r.store.SearchChunksKeywordByFolder(ctx, userID, query, r.topK, folderName)
+	} else {
+		vectorResults, err = r.store.SearchChunks(ctx, userID, vec, r.topK, r.threshold)
+		if err != nil {
+			return nil, err
+		}
+		keywordResults, _ = r.store.SearchChunksKeyword(ctx, userID, query, r.topK)
 	}
 
 	seen := make(map[uuid.UUID]bool)

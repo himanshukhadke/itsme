@@ -54,6 +54,7 @@ func Setup(
 	{
 		docGroup.POST("/upload", docs.Upload)
 		docGroup.GET("", docs.List)
+		docGroup.GET("/folders", docs.ListFolders)
 		docGroup.GET("/:id", docs.Get)
 		docGroup.DELETE("/:id", docs.Delete)
 		docGroup.POST("/:id/reindex", docs.Reindex)
@@ -64,6 +65,10 @@ func Setup(
 	{
 		chatGroup.POST("/ask", chat.Ask)
 		chatGroup.GET("/history", chat.History)
+		chatGroup.GET("/sessions", chat.ListSessions)
+		chatGroup.DELETE("/sessions/:id", chat.DeleteSession)
+		chatGroup.PATCH("/sessions/:id/title", chat.RenameSession)
+		chatGroup.GET("/sessions/:id/messages", chat.GetSessionMessages)
 	}
 
 	// Drive (protected — sync/status/disconnect require auth header)

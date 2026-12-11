@@ -30,13 +30,13 @@ func New(r *retriever.Retriever, l llm.LLM, loggers ...zerolog.Logger) *Pipeline
 	return &Pipeline{retriever: r, llm: l, log: log}
 }
 
-// Answer runs the full RAG pipeline for a question.
-func (p *Pipeline) Answer(ctx context.Context, userID uuid.UUID, question string) (*models.AskResponse, error) {
-	chunks, err := p.retriever.Retrieve(ctx, userID, question)
+// Answer runs the full RAG pipeline for a question, optionally scoped to a folder.
+func (p *Pipeline) Answer(ctx context.Context, userID uuid.UUID, question, folderName string) (*models.AskResponse, error) {
+	chunks, err := p.retriever.Retrieve(ctx, userID, question, folderName)
 	if err != nil {
 		return nil, err
 	}
-	p.log.Debug().Int("chunks_retrieved", len(chunks)).Msg("retrieval complete")
+	p.log.Debug().Int("chunks_retrieved", len(chunks)).Str("folder", folderName).Msg("retrieval complete")
 
 	evidenceFound := len(chunks) > 0
 
