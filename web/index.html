@@ -741,27 +741,9 @@ async function connectDrive() {
   const btn = document.getElementById('drive-connect-btn');
   btn.disabled = true;
   btn.innerHTML = '<div class="spinner" style="border-top-color:#1a1a1a"></div> Redirecting…';
-  try {
-    // The backend redirects to Google — we follow it in the same tab
-    // so the OAuth callback lands back at our app with ?drive=connected
-    const res = await apiFetch('/api/v1/drive/connect');
-    if (res.redirected) {
-      window.location.href = res.url;
-      return;
-    }
-    // If the server returned a JSON with a url field
-    const data = await res.json().catch(() => null);
-    if (data && data.url) {
-      window.location.href = data.url;
-      return;
-    }
-    // Fallback: open the connect endpoint directly (server will redirect)
-    window.location.href = '/api/v1/drive/connect?token=' + encodeURIComponent(token);
-  } catch (e) {
-    toast('Could not start Google auth: ' + e.message, 'error');
-    btn.disabled = false;
-    btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#4285F4" d="M24 9.5l-7 12.1H3l7-12.1z"/><path fill="#34A853" d="M31 9.5l7 12.1-7 12.1-7-12.1z"/><path fill="#FBBC05" d="M17 21.6l7 12.1H3l-3-5.2z"/><path fill="#EA4335" d="M45 21.6l-7 12.1H17l7-12.1z"/><path fill="#34A853" d="M38 33.7H10l-7-12.1h7z"/></svg> Sign in with Google';
-  }
+  // Navigate the browser directly — token passed as query param since
+  // a browser redirect can't set Authorization headers
+  window.location.href = '/api/v1/drive/connect?token=' + encodeURIComponent(token);
 }
 
 async function syncDrive() {

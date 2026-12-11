@@ -41,7 +41,8 @@ func Setup(
 		authGroup.POST("/login", auth.Login)
 	}
 
-	// Drive OAuth callback (public — Google redirects here without a JWT)
+	// Drive OAuth endpoints (public — browser navigates to these directly, no JWT header)
+	engine.GET("/api/v1/drive/connect", drive.Connect)
 	engine.GET("/api/v1/drive/callback", drive.Callback)
 
 	// Protected routes
@@ -65,10 +66,9 @@ func Setup(
 		chatGroup.GET("/history", chat.History)
 	}
 
-	// Drive
+	// Drive (protected — sync/status/disconnect require auth header)
 	driveGroup := api.Group("/drive")
 	{
-		driveGroup.GET("/connect", drive.Connect)
 		driveGroup.POST("/sync", drive.Sync)
 		driveGroup.GET("/status", drive.Status)
 		driveGroup.POST("/disconnect", drive.Disconnect)

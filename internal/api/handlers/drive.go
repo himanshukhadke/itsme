@@ -4,8 +4,10 @@ import (
 	"context"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/personal-document-ai/internal/api/middleware"
 	"github.com/personal-document-ai/internal/config"
@@ -47,16 +49,38 @@ func NewDriveHandler(
 
 func (h *DriveHandler) Connect(c *gin.Context) {
 	if h.cfg.Drive.ClientID == "" {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Google Drive not configured"})
-		return
-	}
-	userID, ok := middleware.GetUserID(c)
-	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Google Drive not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env"})
 		return
 	}
 
-	state := driveService.EncodeState(userID)
+	// Accept token from query param (browser navigation can't send headers)
+	tokenStr := c.Query("token")
+	if tokenStr == "" {
+		// Also try Authorization header as fallback
+		auth := c.GetHeader("Authorization")
+		parts := strings.SplitN(auth, " ", 2)
+		if len(parts) == 2 {
+			tokenStr = parts[1]
+		}
+	}
+	if tokenStr == "" {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "token required"})
+		return
+	}
+
+	claims := &middleware.Claims{}
+	token, err := jwt.ParseWithClaims(tokenStr, claims, func(t *jwt.Token) (any, error) {
+		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, jwt.ErrSignatureInvalid
+		}
+		return []byte(h.cfg.Auth.JWTSecret), nil
+	})
+	if err != nil || !token.Valid {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired token"})
+		return
+	}
+
+	state := driveService.EncodeState(claims.UserID)
 	url := h.drive.AuthURL(state)
 	c.Redirect(http.StatusTemporaryRedirect, url)
 }
