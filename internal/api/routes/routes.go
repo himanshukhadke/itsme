@@ -1,10 +1,13 @@
 package routes
 
 import (
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"github.com/personal-document-ai/internal/api/handlers"
 	"github.com/personal-document-ai/internal/api/middleware"
 	"github.com/personal-document-ai/internal/config"
+	webui "github.com/personal-document-ai/web"
 	"github.com/rs/zerolog"
 )
 
@@ -22,6 +25,11 @@ func Setup(
 ) {
 	engine.Use(middleware.RequestLogger(log))
 	engine.Use(middleware.Recovery(log))
+
+	// Web UI (public)
+	engine.GET("/", func(c *gin.Context) {
+		c.Data(http.StatusOK, "text/html; charset=utf-8", webui.IndexHTML)
+	})
 
 	// Health (public)
 	engine.GET("/health", health.Health)
